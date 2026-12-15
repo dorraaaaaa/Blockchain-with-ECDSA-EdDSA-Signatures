@@ -45,11 +45,11 @@ projet-blockchain-signatures/
 │   ├── test_cofactor_attack.py
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
-│   ├── vectors_rfc6979/           # F6 — vecteurs de test officiels RFC 6979 — Student 1
-│   └── vectors_rfc8032/           # F7 — vecteurs de test officiels RFC 8032 — Student 2
+│   ├── vectors_rfc6979/           # F6 — vecteurs de test RFC 6979 — Student 1
+│   └── vectors_rfc8032/           # F7 — vecteurs de test RFC 8032 — Student 2
 │
 ├── docs/
-│   ├── theory.md                  # TH1+TH2+TH3+TH4 fusionnes — All of us 
+│   ├── theory.md                  # TH1+TH2+TH3+TH4 fusionnes — All of ussss
 │   └── report/                    # brouillons du rapport R1 — partage
 │
 ├── benchmarks/results/            # sorties E2 : tableaux et graphes — Student 3 & 4
