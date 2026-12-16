@@ -60,6 +60,10 @@ projet-blockchain-signatures/
 
 ```
 
+
+
+
+
 # Variables partagées — à valider 
 
 
