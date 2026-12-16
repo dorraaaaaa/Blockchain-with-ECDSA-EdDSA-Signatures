@@ -109,7 +109,7 @@ cet encodage :
 | `BYTE_ORDER` | `"big"` (big-endian partout) |
 | `STR_ENCODING` | `"utf-8"` (si un champ texte est ajouté plus tard) |
 
-**Piège à éviter, à mentionner explicitement à l'équipe** : `TX_NONCE`
+**Piège à éviter!!!!!!** : `TX_NONCE`
 (anti-rejeu, champ de la transaction) et le nonce `k` d'ECDSA/EdDSA
 (aléa de signature, jamais stocké dans la transaction) sont deux
 choses totalement différentes qui portent le même mot — ne pas les
