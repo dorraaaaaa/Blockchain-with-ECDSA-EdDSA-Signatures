@@ -58,6 +58,8 @@ projet-blockchain-signatures/
 ├── .gitignore
 └── README.md
 
+```
+
 # Variables partagées — à valider 
 
 
@@ -166,7 +168,7 @@ A, B # coefficients de la courbe (Weierstrass) — ou le coefficient d
      # de la forme d'Edwards pour Ed25519
 N    # ordre du sous-groupe engendré par G
 GX, GY  # coordonnées du point générateur
-```
+
 
 Ça permet d'écrire `secp256k1.N` et `ed25519.N` sans ambiguïté, et de
 fusionner plus facilement `fp.py` (F1/F1′) en fin de projet puisque
