@@ -122,4 +122,4 @@ python -m src.benchmark.harness
 - [ ] **Phase 5 (Blockchain)** : Minage d'une chaîne multi-blocs acceptant simultanément des transactions ECDSA et EdDSA.
 =======
 - [ ] **Phase 5 (Blockchain)** : Minage d'une chaîne multi-blocs acceptant simultanément des transactions ECDSA et EdDSA.
->>>>>>> 0bec5e2a1c02313860de4c83ca78bf42c4a4d04d
+
