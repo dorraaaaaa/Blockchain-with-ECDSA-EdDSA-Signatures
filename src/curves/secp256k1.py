@@ -40,6 +40,34 @@ class Point:
             return "Point(infini)"
         return f"Point(0x{self.x:x}, 0x{self.y:x})"
 
+    def to_compressed(self) -> bytes:
+        """
+        Forme compressee (convention PUBLIC_KEY du projet) : 1 octet de
+        parite (0x02 si y pair, 0x03 si y impair) + x sur 32 octets big-endian.
+        """
+        if self.is_infinity():
+            raise ValueError("le point a l'infini n'a pas de forme compressee")
+        prefix = b"\x02" if self.y % 2 == 0 else b"\x03"
+        return prefix + self.x.to_bytes(32, "big")
+
+    @staticmethod
+    def from_compressed(data: bytes) -> "Point":
+        """Reconstruit un Point a partir de sa forme compressee (33 octets)."""
+        if len(data) != 33:
+            raise ValueError("forme compressee attendue sur 33 octets")
+        prefix, x_bytes = data[0], data[1:]
+        if prefix not in (2, 3):
+            raise ValueError("prefixe invalide : attendu 0x02 ou 0x03")
+        x = int.from_bytes(x_bytes, "big")
+        rhs = (x**3 + A * x + B) % P
+        # P % 4 == 3 pour secp256k1 : racine carree directe, pas besoin de Tonelli-Shanks
+        y = pow(rhs, (P + 1) // 4, P)
+        if (y * y) % P != rhs:
+            raise ValueError("x ne correspond a aucun point de la courbe")
+        if (y % 2 == 0) != (prefix == 2):
+            y = P - y
+        return Point(x, y)
+
 
 INFINITY = Point(None, None)
 G = Point(GX, GY)
