@@ -118,4 +118,8 @@ python -m src.benchmark.harness
 - [ ] **Phase 2 (Signatures)** : Validation à 100 % sur les vecteurs officiels `vectors_rfc6979/` et `vectors_rfc8032/`.
 - [ ] **Phase 3 (Cryptanalyse)** : Extraction d'une clé privée sur courbe jouet avec `pollard_rho.py` et `bsgs.py`.
 - [ ] **Phase 4 (Sécurité)** : Démonstration fonctionnelle des 4 failles (`SEC1`, `SEC2`, `SEC3`, `SEC7`) et de leurs correctifs.
+<<<<<<< HEAD
 - [ ] **Phase 5 (Blockchain)** : Minage d'une chaîne multi-blocs acceptant simultanément des transactions ECDSA et EdDSA.
+=======
+- [ ] **Phase 5 (Blockchain)** : Minage d'une chaîne multi-blocs acceptant simultanément des transactions ECDSA et EdDSA.
+>>>>>>> 0bec5e2a1c02313860de4c83ca78bf42c4a4d04d
