@@ -179,7 +179,7 @@ GX, GY  # coordonnées du point générateur
 Ça permet d'écrire `secp256k1.N` et `ed25519.N` sans ambiguïté, et de
 fusionner plus facilement `fp.py` (F1/F1′) en fin de projet puisque
 les deux courbes exposent la même forme.
->>>>>>> 0bec5e2a1c02313860de4c83ca78bf42c4a4d04d
+
 ```
 
 
