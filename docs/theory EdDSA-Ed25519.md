@@ -18,7 +18,6 @@ d'Edwards tordue définie par l'équation :
 
 avec d = −121665/121666 mod p. Cette forme offre plusieurs avantages :
 - Loi d'addition **complète** (pas de cas particuliers pour P = Q ou P = O)
-- Meilleure résistance aux attaques par canaux auxiliaires
 - Addition plus rapide en pratique
 
 **Coordonnées étendues.** Pour éviter les inversions modulaires
@@ -31,24 +30,37 @@ Le point neutre est O = (0, 1) en affine, soit (0, 1, 1, 0) en coordonnées
 étendues.
 
 **Groupe des points.** L'ensemble des couples (x, y) de F_p × F_p
-vérifiant −x² + y² = 1 + d·x²·y² (mod p), auquel on ajoute le point
-neutre O, forme un groupe abélien pour l'opération d'addition de points :
+vérifiant −x² + y² = 1 + d·x²·y² (mod p) forme un groupe abélien pour
+l'opération d'addition de points :
 
 - élément neutre : O = (0, 1) ;
 - opposé de (x, y) : (−x, y) ;
 - addition de deux points : donnée par les formules complètes d'Edwards.
 
-**Loi d'addition complète** (en coordonnées affines) :
+**Loi d'addition complète** (en coordonnées affines, pour a = −1) :
 
-    (x₁, y₁) + (x₂, y₂) = ((x₁y₂ + y₁x₂)/(1 + dx₁x₂y₁y₂), (y₁y₂ − x₁x₂)/(1 − dx₁x₂y₁y₂))
+    (x₁, y₁) + (x₂, y₂) = ((x₁y₂ + y₁x₂)/(1 + dx₁x₂y₁y₂), (y₁y₂ + x₁x₂)/(1 − dx₁x₂y₁y₂))
 
 Cette formule fonctionne pour **tous** les cas (doublement, addition,
 élément neutre) sans branchement conditionnel, contrairement à Weierstrass.
+On vérifie par exemple que P + (−P) = (x, y) + (−x, y) donne bien (0, 1) : le
+numérateur de x₃ est xy + y(−x) = 0 ; le dénominateur de x₃ est 1 − dx²y² et
+le dénominateur de y₃ est 1 + dx²y². Le numérateur de y₃ est y² + x(−x) = y² − x².
+Par l'équation de la courbe −x² + y² = 1 + dx²y², on a y² − x² = 1 + dx²y²,
+qui s'annule avec le dénominateur de y₃, donnant y₃ = 1. Ainsi P + (−P) = (0, 1) = O.
+
+### 1.1. Dérivation de la loi d'addition et complétude
+
+**TODO** : démonstration formelle de la loi d'addition à partir de l'intersection
+courbe/droite et preuve que les dénominateurs ne s'annulent jamais (complétude).
+Voir D. J. Bernstein, P. Birkner, M. Joye, T. Lange, C. Peters, "Twisted Edwards
+Curves" (2008) : a carré et d non-carré impliquent l'addition complète.
 
 **Cofacteur et sous-groupes.** Le groupe complet des points d'Ed25519 a un
-ordre de 8·ℓ où ℓ est un grand premier (ℓ ≈ 2^252). Le cofacteur h = 8
-signifie qu'il existe un sous-groupe de torsion de 8 points (incluant O)
-qui ne sont pas dans le sous-groupe premier d'ordre ℓ.
+ordre de 8·ℓ où ℓ est un grand premier (ℓ ≈ 2^252, noté N dans le code).
+Le cofacteur h = 8 signifie qu'il existe un sous-groupe de torsion cyclique
+d'ordre 8 (8 points incluant O). Seul O appartient à la fois au sous-groupe
+de torsion et au sous-groupe premier d'ordre ℓ.
 
 Le point générateur B engendre le sous-groupe premier d'ordre ℓ. Les clés
 EdDSA vivent dans ce sous-groupe : clé publique A = [s]B où s est dérivé
@@ -88,8 +100,15 @@ Même procédure, mais rejeter explicitement si :
 - A est de petit ordre (A ∈ sous-groupe de torsion) ;
 - R est de petit ordre.
 
-Cela protège contre les forgeries avec clés/nonces malveillants et garantit
-la cohérence entre implémentations (crucial pour consensus blockchain).
+Cette vérification suit la pratique de libsodium et ed25519-dalek mais n'est
+pas requise par RFC 8032. Elle protège contre les forgeries avec clés/nonces
+malveillants et garantit la cohérence entre implémentations (crucial pour
+consensus blockchain).
+
+**Note** : verify_strict rejette les points de petit ordre (ordre 1, 2, 4, 8)
+mais n'exclut pas les points d'ordre mixte (points contenant une composante
+dans le sous-groupe premier). Le test plus strict pour vérifier que A appartient
+au sous-groupe premier est scalar_mult(N, A) == NEUTRAL (vérifier [ℓ]A = O).
 
 ## 3. Preuve de correction
 
@@ -100,24 +119,32 @@ Par construction de la signature, on a :
 
     S = r + k·s  (mod ℓ)
 
-Donc, dans le groupe engendré par B (d'ordre ℓ, donc tout calcul
-scalaire se fait modulo ℓ) :
+Donc, dans le groupe engendré par B (d'ordre ℓ, donc [ℓ]B = O) :
 
-    [S]B = [(r + k·s)]B
-         = [r]B + [k·s]B    (linéarité de la multiplication scalaire)
+    [S]B = [r + k·s]B    (S réduit mod ℓ car [ℓ]B = O)
+         = [r]B + [k·s]B  (linéarité de la multiplication scalaire)
          = [r]B + [k]([s]B)
-         = R + [k]A         (car R = [r]B et A = [s]B par définition)
+         = R + [k]A       (car R = [r]B et A = [s]B par définition)
 
 L'équation de vérification [S]B = R + [k]A est donc **toujours satisfaite**
 pour une signature honnête : **EdDSA est correct**.
+
+**Vérification cofactorisée.** L'équation cofactorisée [8][S]B = [8]R + [8][k]A
+(RFC 8032 section 5.1.7) s'obtient en multipliant les deux membres de l'équation
+cofactorless par 8. Elle élimine la composante de torsion de R mais n'élimine
+pas les clés de petit ordre.
 
 **Sécurité.** Ce calcul montre aussi où se situe la sécurité :
 - Un attaquant ne connaissant pas s ne peut pas calculer S = r + k·s sans
   résoudre le problème du logarithme discret (retrouver s à partir de A = [s]B).
 - Le challenge k = H(R ‖ A ‖ M) lie la signature au message (Fiat-Shamir),
   empêchant la forgerie ou la modification.
-- Le nonce déterministe r = H(prefix ‖ M) élimine **complètement** le risque
-  de réutilisation de nonce (contrairement à ECDSA où c'était la faille SEC1).
+- Le nonce déterministe r = H(prefix ‖ M) élimine le risque de défaillance du
+  générateur aléatoire (contrairement à ECDSA où c'était la faille SEC1) mais
+  ne protège pas contre les attaques par injection de fautes (Romailler & Pelissier, 2017).
+
+Cet argument est **heuristique** ; la preuve formelle de sécurité repose sur le
+modèle de l'oracle aléatoire (Bernstein et al., 2011).
 
 ## 4. Comparaison ECDSA vs EdDSA
 
@@ -129,17 +156,26 @@ pour une signature honnête : **EdDSA est correct**.
 | **Nonce** | Aléatoire ou déterministe (RFC 6979) | **Strictement déterministe** |
 | **Signature** | (r, s) où r = ([k]G)_x mod n | (R, S) où R = [r]B point complet |
 | **Taille signature** | 64 octets (r, s encodés) | 64 octets (R point + S scalaire) |
-| **Loi d'addition** | Cas particuliers (doublement ≠ addition) | **Complète** (pas de branchements) |
-| **Malléabilité** | (r, s) et (r, −s) tous deux valides | S < ℓ élimine la malléabilité |
-| **Canaux auxiliaires** | Vulnérable (branchements conditionnels) | Plus résistant (addition uniforme) |
-| **Réutilisation nonce** | **Faille critique** (SEC1) | **Impossible** (nonce déterministe) |
-| **Performance** | ~80k cycles (vérif) | ~60k cycles (vérif, plus rapide) |
+| **Loi d'addition** | Cas particuliers (doublement ≠ addition) | **Complète** (pas de branchements cas/cas) |
+| **Malléabilité** | (r, s) et (r, −s) tous deux valides | S < ℓ exclut la forme (R, S+ℓ) ; encodages non canoniques et torsion traités par décodage strict et verify_strict |
+| **Canaux auxiliaires** | Branchements cas/cas en addition peut réduire les risques de timing attacks | Addition complète retire les branches cas/cas ; implémentation complète en temps constant requiert aussi scalar_mult à temps constant |
+| **Réutilisation nonce** | **Faille critique** (SEC1) | Nonce déterministe (élimine défaillance RNG) |
+| **Performance** | À compléter après le benchmark E2 | À compléter après le benchmark E2 |
+
+**Note implémentation** : Notre Ed25519 utilise des coordonnées étendues sans
+inversions modulaires ; notre secp256k1 utilise des coordonnées affines avec
+une inversion par addition. Les résultats de performance dépendent de ces choix.
 
 **Avantages d'EdDSA** :
-- Pas de réutilisation de nonce possible (sécurité prouvée) ;
-- Meilleure résistance aux timing attacks ;
-- Addition complète (implémentation plus simple et sûre) ;
-- Légèrement plus rapide en pratique.
+- Nonce déterministe élimine les défaillances RNG ;
+- Addition complète (retire les branchements liés aux cas particuliers) ;
+- Implémentation plus simple (pas de cas d'exception P = ±Q) ;
+- Performance à compléter après le benchmark E2.
+
+**Note** : L'addition complète retire les branchements sur cas particuliers mais
+ne suffit pas à elle seule pour garantir un temps constant ; ECDSA peut aussi
+être implémenté en temps constant avec des formules complètes. Notre implémentation
+Python scalar_mult n'est pas à temps constant.
 
 **Inconvénients d'EdDSA** :
 - Cofacteur h = 8 crée des risques si mal géré (voir section 5) ;
@@ -169,16 +205,20 @@ Cette "signature" est acceptée par verify() pour **n'importe quel message**.
 
 ### 5.2. Signature avec torsion dans R (consensus split)
 
-**Attaque** : Créer une signature où R = [r]B + T avec T un point de torsion
-d'ordre 8.
+**Attaque** : Un signataire malveillant (possédant la clé secrète) crée une
+signature où R = [r]B + T avec T un point de torsion d'ordre 8.
 
 L'équation cofactorisée [8][S]B = [8]R + [8][k]A élimine T (car [8]T = O),
-mais l'équation cofactorless [S]B = R + [k]A ne tient plus.
+mais l'équation cofactorless [S]B = R + [k]A ne tient plus (R contient une
+composante de torsion qui ne s'annule pas).
 
 **Résultats de vérification** :
-- verify() : **False** (R contient de la torsion)
+- verify() : **False** (équation cofactorless échoue)
 - verify_cofactored() : **True** ([8]T = O élimine la torsion)
-- verify_strict() : **False** (R de petit ordre détecté)
+- verify_strict() : **False** (l'équation cofactorless échoue ; noter que
+  verify_strict effectue les mêmes calculs que verify et rejette quand
+  l'équation cofactorless échoue, même si R n'est pas de petit ordre pur
+  car R = [r]B + T contient une composante d'ordre premier)
 
 **Risque critique** : Différentes implémentations acceptent/rejettent
 différemment → **split de consensus** dans une blockchain où certains nœuds
@@ -220,12 +260,13 @@ Le **clamping** de s dans Ed25519 effectue trois opérations :
      est surtout pertinente pour X25519 (Diffie-Hellman)
 
 2. **Clear bit 255, set bit 254** : s ∈ [2^254, 2^255)
-   - Fixe la longueur binaire du scalaire
-   - Permet une multiplication scalaire à temps constant
-   - Évite les branchements conditionnels sur la longueur
+   - Fixe la longueur binaire du scalaire (cache la longueur en bits du secret)
+   - Impose comme précondition un scalaire de taille fixe pour la multiplication
+     scalaire à temps constant (ladder)
 
-Le clamping assure que toutes les clés privées ont la même structure binaire,
-éliminant les variations de timing qui pourraient révéler des bits du secret.
+**EdDSA = clamping + déterminisme + hachage.** Le clamping seul ne garantit
+pas un temps constant ; EdDSA combine clamping, nonce déterministe r = H(prefix ‖ M),
+et hachage de la clé privée pour former le secret s.
 
 ## 7. Encodage et compression de points
 
@@ -237,48 +278,59 @@ Le clamping assure que toutes les clés privées ont la même structure binaire,
 **Avantage** : Compression automatique (seulement y + 1 bit pour x), pas besoin
 de formats multiples comme dans secp256k1 (compressed/uncompressed).
 
-**Décodage** :
+**Décodage** (avec règles de rejet strictes) :
 1. Extraire y et le bit de signe de x
-2. Calculer x² mod p
-3. Si x² n'est pas un carré, rejeter (point invalide)
-4. Calculer x = √(x²) via sqrt_ratio (RFC 8032, optimisé pour p ≡ 5 mod 8)
-5. Ajuster le signe de x selon le bit 255
+2. Rejeter si y ≥ p (encodage non-canonique)
+3. Calculer x² mod p via l'équation de la courbe
+4. Si x² n'est pas un carré, rejeter (point invalide)
+5. Calculer x = √(x²) via sqrt_ratio (RFC 8032, optimisé pour p ≡ 5 mod 8)
+6. Rejeter si x = 0 et le bit de signe vaut 1 (encodage non-canonique)
+7. Ajuster le signe de x selon le bit 255
 
 ## 8. RFC 8032 et interopérabilité
 
-Ed25519 suit strictement **RFC 8032 section 7.1** :
+Ed25519 suit **RFC 8032** :
+- Algorithmes de signature/vérification : section 5.1
+- Vecteurs de test officiels : section 7.1 (TEST 1, TEST 2, TEST 3, TEST 1024, TEST SHA(abc))
 - Génération de clés déterministe à partir d'un seed
 - Signature déterministe (pas d'aléa)
-- Vérification cofactorless par défaut
+- Notre verify() utilise l'équation cofactorless [S]B = R + [k]A (autorisée par
+  RFC 8032 section 5.1.7 comme alternative) ; l'équation cofactorisée
+  [8][S]B = [8]R + [8][k]A est l'équation énoncée par défaut dans RFC 8032
+  section 5.1.7
 - Encodage little-endian pour y et S
-- Vecteurs de test officiels (TEST 1, TEST 2, TEST 3, TEST 1024, TEST SHA(abc))
 
 **Interopérabilité vérifiée** avec :
-- libsodium (C, via PyNaCl)
-- cryptography (Python)
-- ed25519-dalek (Rust)
-- Autres implémentations RFC-compliant
+- Tous les vecteurs de test RFC 8032 section 7.1
+- PyNaCl (binding Python de libsodium)
+- cryptography (bibliothèque Python)
 
 ## 9. Résumé des propriétés cryptographiques
 
 **Sécurité** (niveau ~128 bits) :
 - Basée sur le problème du logarithme discret sur courbe elliptique (ECDLP)
-- Nonce déterministe élimine les attaques par réutilisation
-- Pas de malléabilité grâce à S < ℓ
+- Nonce déterministe élimine les défaillances du générateur aléatoire
+- S < ℓ exclut la forme (R, S+ℓ) ; encodages non canoniques et torsion traités
+  par décodage strict et verify_strict
 
-**Performance** :
-- Génération de clé : ~100k cycles
-- Signature : ~150k cycles
-- Vérification : ~60k cycles (batch : ~25k cycles/signature)
+**Performance** (à compléter après le benchmark E2) :
+- Génération de clé : rapide
+- Signature : à comparer avec ECDSA
+- Vérification : à comparer avec ECDSA
 
 **Résistance aux attaques** :
-- Timing attacks : résistance accrue (addition complète)
-- Fautes/canaux auxiliaires : meilleure qu'ECDSA
-- Quantum : vulnérable comme tous les schémas ECC (Shor)
+- Timing attacks : addition complète retire les branches cas/cas ; implémentation
+  complète en temps constant requiert aussi scalar_mult à temps constant
+- Fautes/canaux auxiliaires : nonce déterministe élimine RNG mais pas injection de fautes
+- Quantum : vulnérable comme tous les schémas ECC (algorithme de Shor)
 
 ---
 
 *Références* :
 - RFC 8032 : Edwards-Curve Digital Signature Algorithm (EdDSA)
 - D. J. Bernstein et al. : High-speed high-security signatures (2011)
+- D. J. Bernstein, P. Birkner, M. Joye, T. Lange, C. Peters : Twisted Edwards
+  Curves (AFRICACRYPT 2008)
+- Y. Romailler & S. Pelissier : Practical fault attack against the Ed25519 and EdDSA
+  signature schemes (FDTC 2017)
 - libsodium documentation : Signatures (Ed25519)
