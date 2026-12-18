@@ -58,8 +58,6 @@ projet-blockchain-signatures/
 ├── .gitignore
 └── README.md
 
-<<<<<<< HEAD
-=======
 ```
 
 
