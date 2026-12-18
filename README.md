@@ -1,11 +1,11 @@
-# 🔐 Cryptographie sur Courbes Elliptiques & Mini-Blockchain (`ECDSA` vs `EdDSA`)
+# Cryptographie sur Courbes Elliptiques & Mini-Blockchain (`ECDSA` vs `EdDSA`)
 
 > **Projet Académique — Master 1 Sécurité des Systèmes d'Information (M1 SSI)**  
 > Implémentation *from scratch* de deux standards de signatures numériques (**ECDSA** sur `secp256k1` et **EdDSA** sur `Ed25519`), analyse cryptographique (attaques ECDLP & failles réelles), validation croisée contre les vecteurs officiels (RFC 6979 / RFC 8032) et intégration dans une mini-blockchain à preuve de travail (Proof-of-Work).
 
 ---
 
-## 🎯 Objectif & Fil Conducteur
+## Objectif & Fil Conducteur
 
 L'objectif est de comprendre et de bâtir de bout en bout une chaîne de confiance cryptographique sans dépendre de boîtes noires mathématiques. Le flux d'exécution suit toujours la même logique :
 
@@ -71,7 +71,7 @@ projet-blockchain-signatures/
 
 ---
 
-## 🤝 Contrats Techniques & Règles « From Scratch »
+## Contrats Techniques & Règles « From Scratch »
 
 Avant tout développement, l'équipe s'est accordée sur **6 règles impératives** garantissant l'assemblage des modules :
 
