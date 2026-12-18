@@ -1,6 +1,6 @@
 # Cryptographie sur Courbes Elliptiques & Mini-Blockchain (`ECDSA` vs `EdDSA`)
 
-> **Projet Académique — Master 1 Sécurité des Systèmes d'Information (M1 SSI)**  
+
 > Implémentation *from scratch* de deux standards de signatures numériques (**ECDSA** sur `secp256k1` et **EdDSA** sur `Ed25519`), analyse cryptographique (attaques ECDLP & failles réelles), validation croisée contre les vecteurs officiels (RFC 6979 / RFC 8032) et intégration dans une mini-blockchain à preuve de travail (Proof-of-Work).
 
 ---
