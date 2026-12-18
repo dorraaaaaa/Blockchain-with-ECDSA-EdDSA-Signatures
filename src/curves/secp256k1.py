@@ -59,6 +59,11 @@ class Point:
         if prefix not in (2, 3):
             raise ValueError("prefixe invalide : attendu 0x02 ou 0x03")
         x = int.from_bytes(x_bytes, "big")
+        if not (0 <= x < P):
+            # x tient sur 32 octets mais doit rester un element canonique de F_p
+            # (x < P) : sinon deux encodages differents (x et x+P) decriraient
+            # le meme point sans etre consideres egaux par Point.__eq__.
+            raise ValueError("x n'est pas un element canonique de F_p (x >= p)")
         rhs = (x**3 + A * x + B) % P
         # P % 4 == 3 pour secp256k1 : racine carree directe, pas besoin de Tonelli-Shanks
         y = pow(rhs, (P + 1) // 4, P)
