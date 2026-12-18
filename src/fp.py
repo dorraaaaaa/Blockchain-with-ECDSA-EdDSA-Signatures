@@ -63,4 +63,7 @@ def inverse(a: int, p: int = P) -> int:
 
 def inverse_fermat(a: int, p: int = P) -> int:
     """Inverse modulaire par le petit theoreme de Fermat (p premier) : a^(p-2) mod p."""
+    a %= p
+    if a == 0:
+        raise ZeroDivisionError("0 n'a pas d'inverse modulo p")
     return square_and_multiply(a, p - 2, p)
