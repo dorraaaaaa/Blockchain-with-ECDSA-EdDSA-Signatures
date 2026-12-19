@@ -8,7 +8,7 @@ projet-blockchain-signatures/
 │   │   ├── secp256k1.py           # F2 — points sur secp256k1 (Weierstrass) — Student 1
 │   │   └── ed25519.py             # F3 — points sur Ed25519 (Edwards tordue) — Student 2
 │   ├── signatures/
-│   │   ├── ecdsa.py               # F4 — ECDSA from scratch — Student 1
+│   │   ├── ecdsa.py + RFC.py      # F4 — ECDSA from scratch — Student 1
 │   │   ├── eddsa.py               # F5 — EdDSA from scratch — Student 2
 │   │   └── reference_wrapper.py   # F8 — wrapper Signer/Verifier sur une lib existante — Student 4
 │   ├── ecdlp/
