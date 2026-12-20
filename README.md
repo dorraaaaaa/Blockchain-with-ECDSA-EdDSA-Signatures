@@ -19,7 +19,7 @@ Le projet est découpé en **4 pistes complémentaires** permettant de parallél
 
 | Membre | Piste principale | Modules livrés | Tests & Sécurité | Documentation |
 | :--- | :--- | :--- | :--- | :--- |
-| **Student 1** | **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` (F4) | `vectors_rfc6979/` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
+| **Student 1** | **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` + `rfc6979.py` (F4) | `test_rfc6979_vectors.py` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
 | **Student 2** | **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) | `vectors_rfc8032/` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
 | **Student 3** | **ECDLP & Structures Blockchain** | `pollard_rho.py` (H1), `transaction.py` (B1), `block.py` (B2), `harness.py` (E1) | Tests unitaires H1/B1/B2/E1 | **TH3** & Benchmarks (E2) |
 | **Student 4** | **Intégration, Référence & PoW** | `reference_wrapper.py` (F8), `bsgs.py` (H2), `pow.py` (B3), `chain.py` (B4) | `replay_attack.py` (SEC7) | **TH4** & Benchmarks (E2) |
@@ -39,6 +39,7 @@ projet-blockchain-signatures/
 │   │   └── ed25519.py             # F3 — Courbe d'Edwards tordue (-x² + y² = 1 + d·x²·y²)
 │   ├── signatures/
 │   │   ├── ecdsa.py               # F4 — ECDSA from scratch (nonce déterministe RFC 6979)
+│   │   ├── rfc6979.py             # F4 (interne) — génération HMAC du nonce k, utilisée par ecdsa.py
 │   │   ├── eddsa.py               # F5 — EdDSA / Ed25519 from scratch (RFC 8032)
 │   │   └── reference_wrapper.py   # F8 — Interface commune Signer/Verifier sur lib de référence
 │   ├── ecdlp/
@@ -56,9 +57,26 @@ projet-blockchain-signatures/
 │   │   └── replay_attack.py       # SEC7 — Attaque par rejeu & nonce séquentiel par compte
 │   └── benchmark/
 │       └── harness.py             # E1 — Infrastructure de mesure des performances (temps/taille)
-├── tests/                         # Suite pytest miroir (1 fichier de test par module)
-│   ├── vectors_rfc6979/           # F6 — Vecteurs officiels RFC 6979 (ECDSA)
-│   └── vectors_rfc8032/           # F7 — Vecteurs officiels RFC 8032 (EdDSA)
+├── tests/                         # Suite pytest miroir (1 fichier de test par module de src/)
+│   ├── test_fp.py
+│   ├── test_secp256k1.py
+│   ├── test_ed25519.py
+│   ├── test_rfc6979_vectors.py    # F6 — vecteurs officiels NIST P-256/SHA-256 en dur (Annexe A.2.5)
+│   ├── test_ecdsa.py
+│   ├── test_eddsa.py
+│   ├── test_reference_wrapper.py
+│   ├── test_pollard_rho.py
+│   ├── test_bsgs.py
+│   ├── test_transaction.py
+│   ├── test_block.py
+│   ├── test_pow.py
+│   ├── test_chain.py
+│   ├── test_nonce_reuse.py
+│   ├── test_malleability.py
+│   ├── test_cofactor_attack.py
+│   ├── test_replay_attack.py
+│   ├── test_benchmark.py
+│   └── vectors_rfc8032/           # F7 — vecteurs RFC 8032 (EdDSA) — à harmoniser avec Student 2 
 ├── docs/
 │   ├── theory.md                  # TH1 + TH2 + TH3 + TH4 fusionnés
 │   └── report/                    # Rapport final R1
@@ -68,6 +86,7 @@ projet-blockchain-signatures/
 ├── .gitignore
 └── README.md
 ```
+
 
 ---
 
@@ -81,6 +100,8 @@ Avant tout développement, l'équipe s'est accordée sur **6 règles impérative
    * `sign(private_key, message: bytes) -> signature`
    * `verify(public_key, message: bytes, signature) -> bool`
    * Un champ explicite `algo` (`"ECDSA"` ou `"EdDSA"`).
+
+   > ⚠️ **À trancher en équipe avant l'intégration (B1/B4)** : une autre option envisagée était un champ `SCHEME` sur un seul octet (`0x00`/`0x01`) plutôt qu'une chaîne de caractères — plus compact, mais moins lisible en debug. Les deux fonctionnent, il faut juste que tout le monde utilise la même convention.
 3. **Sérialisation déterministe des transactions** : Pour que la signature soit vérifiable indépendamment de l'implémentation, l'ordre des champs (`sender`, `public_key`, `recipient`, `amount`, `nonce`, `algo`, `signature`) et l'endianness des entiers sont strictement figés avant le hachage.
 4. **Courbes jouets identiques (ECDLP)** : `pollard_rho.py` (H1) et `bsgs.py` (H2) partagent les mêmes paramètres $(p, G, n)$ afin que leurs courbes temps/mémoire soient scientifiquement comparables.
 5. **Environnement unique** : Un seul `requirements.txt` et un seul lanceur de tests (`pytest`).
@@ -160,7 +181,9 @@ pytest tests/test_fp.py tests/test_secp256k1.py tests/test_ecdsa.py
 pytest tests/test_nonce_reuse.py tests/test_malleability.py
 
 # 4. Exécuter les benchmarks comparatifs ECDSA vs EdDSA
-python -m src.benchmark.harness
+# (PYTHONPATH=src, pas "python -m src...", car curves/signatures/security
+#  s'importent directement depuis src/ — voir tests/conftest.py)
+PYTHONPATH=src python3 -m benchmark.harness
 ```
 
 ---
