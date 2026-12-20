@@ -8,7 +8,8 @@ projet-blockchain-signatures/
 │   │   ├── secp256k1.py           # F2 — points sur secp256k1 (Weierstrass) — Student 1
 │   │   └── ed25519.py             # F3 — points sur Ed25519 (Edwards tordue) — Student 2
 │   ├── signatures/
-│   │   ├── ecdsa.py + RFC.py      # F4 — ECDSA from scratch — Student 1
+│   │   ├── ecdsa                  # F4 — ECDSA from scratch — Student 1
+│   │   ├── rfc6979.py
 │   │   ├── eddsa.py               # F5 — EdDSA from scratch — Student 2
 │   │   └── reference_wrapper.py   # F8 — wrapper Signer/Verifier sur une lib existante — Student 4
 │   ├── ecdlp/
@@ -45,7 +46,7 @@ projet-blockchain-signatures/
 │   ├── test_cofactor_attack.py
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
-│   ├── vectors_rfc6979/           # F6 — vecteurs de test RFC 6979 — Student 1
+│   ├── test_rfc6979_vectors.py    # F6 — vecteurs de test RFC 6979 — Student 1
 │   └── vectors_rfc8032/           # F7 — vecteurs de test RFC 8032 — Student 2
 │
 ├── docs/
