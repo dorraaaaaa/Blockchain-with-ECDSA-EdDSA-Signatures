@@ -9,7 +9,7 @@ projet-blockchain-signatures/
 │   │   └── ed25519.py             # F3 — points sur Ed25519 (Edwards tordue) — Student 2
 │   ├── signatures/
 │   │   ├── ecdsa                  # F4 — ECDSA from scratch — Student 1
-│   │   ├── rfc6979.py
+│   │   ├── rfc6979.py             # F6 -  Student 1
 │   │   ├── eddsa.py               # F5 — EdDSA from scratch — Student 2
 │   │   └── reference_wrapper.py   # F8 — wrapper Signer/Verifier sur une lib existante — Student 4
 │   ├── ecdlp/
