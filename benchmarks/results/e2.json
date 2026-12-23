@@ -1,0 +1,112 @@
+[
+  {
+    "name": "ECDSA scratch keygen",
+    "median_us": 29706.522399999998,
+    "mean_us": 31044.32296,
+    "stdev_us": 3368.9167705892805,
+    "min_us": 27857.8678,
+    "ops_per_s": 33.66264103670378,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "ECDSA scratch sign",
+    "median_us": 28153.3674,
+    "mean_us": 30204.025706666664,
+    "stdev_us": 5202.147621738821,
+    "min_us": 26270.7268,
+    "ops_per_s": 35.51972969315209,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "ECDSA scratch verify",
+    "median_us": 55622.2878,
+    "mean_us": 63643.83256,
+    "stdev_us": 13679.761461561971,
+    "min_us": 52613.800200000005,
+    "ops_per_s": 17.97840469265991,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "ECDSA reference keygen",
+    "median_us": 486.4914,
+    "mean_us": 495.21090666666663,
+    "stdev_us": 28.235366890668644,
+    "min_us": 478.2906,
+    "ops_per_s": 2055.5347946541297,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "ECDSA reference sign",
+    "median_us": 1481.4962,
+    "mean_us": 1610.5046933333333,
+    "stdev_us": 345.473229118932,
+    "min_us": 1435.2443999999998,
+    "ops_per_s": 674.9932939416246,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "ECDSA reference verify",
+    "median_us": 484.0868,
+    "mean_us": 488.88281333333333,
+    "stdev_us": 18.33878290298094,
+    "min_us": 471.8414,
+    "ops_per_s": 2065.7452341191706,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "Ed25519 reference keygen",
+    "median_us": 42.489599999999996,
+    "mean_us": 44.031079999999996,
+    "stdev_us": 3.266329715488887,
+    "min_us": 41.291,
+    "ops_per_s": 23535.170959481853,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "Ed25519 reference sign",
+    "median_us": 77.789,
+    "mean_us": 78.68594666666667,
+    "stdev_us": 3.2866209364344883,
+    "min_us": 74.8516,
+    "ops_per_s": 12855.28802272815,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "Ed25519 reference verify",
+    "median_us": 125.109,
+    "mean_us": 128.59278666666665,
+    "stdev_us": 8.460452725632756,
+    "min_us": 120.58319999999999,
+    "ops_per_s": 7993.030077772183,
+    "repeat": 15,
+    "number": 5
+  },
+  {
+    "name": "validation transaction ECDSA (reference)",
+    "median_us": 675.01985,
+    "mean_us": 689.1400233333334,
+    "stdev_us": 43.189992563030096,
+    "min_us": 663.07605,
+    "ops_per_s": 1481.43791623313,
+    "repeat": 15,
+    "number": 20
+  },
+  {
+    "name": "validation transaction Ed25519 (reference)",
+    "median_us": 133.2156,
+    "mean_us": 137.8831166666667,
+    "stdev_us": 14.270593657809382,
+    "min_us": 130.78975,
+    "ops_per_s": 7506.628352835554,
+    "repeat": 15,
+    "number": 20
+  }
+]
