@@ -12,6 +12,14 @@ from reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 signers = {SCHEME_ECDSA: ReferenceECDSA(), SCHEME_EDDSA: ReferenceEdDSA()}
 
 
+def use_scratch():
+    """Remplace la bibliotheque par nos implementations F4 (ECDSA) et F5 (EdDSA)."""
+    import ecdsa
+    from src.signatures import eddsa
+    signers[SCHEME_ECDSA] = ecdsa
+    signers[SCHEME_EDDSA] = eddsa
+
+
 def encode_public_key(public_key, scheme: int) -> bytes:
     return public_key.to_compressed() if scheme == SCHEME_ECDSA else public_key
 

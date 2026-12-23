@@ -11,9 +11,13 @@ from benchmark.harness import bench, save, to_table
 from blockchain.transaction import Transaction
 from reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 
+sys.path.insert(0, str(ROOT))
+from src.signatures import eddsa
+
 MSG = b"x" * 100
 results = []
 for name, s in (("ECDSA scratch", scratch), ("ECDSA reference", ReferenceECDSA()),
+                ("Ed25519 scratch", eddsa),
                 ("Ed25519 reference", ReferenceEdDSA())):
     private, public = s.generate_keypair()
     sig = s.sign(private, MSG)
