@@ -11,6 +11,7 @@ projet-blockchain-signatures/
 │   │   ├── ecdsa.py               # F4 — ECDSA from scratch — Student 1
 │   │   ├── rfc6979.py             # F4 (interne) — nonce déterministe RFC 6979, utilisé par ecdsa.py — Student 1
 │   │   ├── eddsa.py               # F5 — EdDSA from scratch — Student 2
+│   │   ├── rfc8032.py             # F5 (interne) - Student 2
 │   │   └── reference_wrapper.py   # F8 — wrapper Signer/Verifier sur une lib existante — Student 4
 │   ├── ecdlp/
 │   │   ├── pollard_rho.py         # H1 — Pollard's rho sur courbe jouet — Student 3
@@ -47,7 +48,7 @@ projet-blockchain-signatures/
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
 │   ├── test_rfc6979_vectors.py    # F6 — vecteurs de test RFC 6979 — Student 1
-│   └── vectors_rfc8032/           # F7 — vecteurs de test RFC 8032 — Student 2
+│   └── test_rfc6979_vectors.py    # F7 — vecteurs de test RFC 8032 — Student 2
 │
 ├── docs/
 │   ├── theory.md                  # TH1+TH2+TH3+TH4 fusionnes — All of ussss
