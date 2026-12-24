@@ -14,6 +14,7 @@ import pytest
 
 from src.curves import ed25519
 from src.signatures import eddsa
+from src.signatures import rfc8032
 
 VECTORS_FILE = Path(__file__).parent / "vectors_rfc8032" / "ed25519.json"
 VECTORS = json.loads(VECTORS_FILE.read_text())["vectors"]
@@ -99,3 +100,123 @@ def test_base_point_encoding():
 
 def test_all_vectors_present():
     assert len(VECTORS) == 5
+
+
+# =============================================================================
+# Tests des helpers RFC 8032 (src/signatures/rfc8032.py)
+# =============================================================================
+
+
+def test_expand_seed_returns_clamped_scalar_and_prefix():
+    """
+    Vérifier que expand_seed retourne un scalaire clamped et un prefix de 32 octets.
+    
+    Le scalaire clamped doit avoir :
+    - Bits 0-2 cleared (multiple de 8)
+    - Bit 254 set
+    - Bit 255 cleared
+    """
+    seed = bytes.fromhex("0" * 64)  # Seed de test
+    s, prefix = rfc8032.expand_seed(seed)
+    
+    # Vérifier que le prefix fait 32 octets
+    assert len(prefix) == 32
+    
+    # Vérifier le clamping du scalaire s
+    # Bits 0-2 cleared : s doit être multiple de 8
+    assert s % 8 == 0
+    
+    # Bit 254 set : s >= 2^254
+    assert s >= 2**254
+    
+    # Bit 255 cleared : s < 2^255
+    assert s < 2**255
+
+
+def test_encode_decode_scalar_round_trip():
+    """Vérifier que encode_scalar(decode_scalar(x)) = x pour des scalaires valides."""
+    test_values = [
+        0,
+        1,
+        ed25519.N - 1,
+        12345678901234567890,
+        2**252,
+    ]
+    
+    for value in test_values:
+        encoded = rfc8032.encode_scalar(value)
+        assert len(encoded) == 32
+        decoded = rfc8032.decode_scalar(encoded)
+        assert decoded == value
+
+
+def test_is_canonical_scalar_boundary_cases():
+    """Vérifier is_canonical_scalar pour les cas limites."""
+    # S = N doit être rejeté (non-canonique)
+    assert not rfc8032.is_canonical_scalar(ed25519.N)
+    
+    # S = N - 1 doit être accepté (canonique)
+    assert rfc8032.is_canonical_scalar(ed25519.N - 1)
+    
+    # S = 0 doit être accepté
+    assert rfc8032.is_canonical_scalar(0)
+    
+    # S > N doit être rejeté
+    assert not rfc8032.is_canonical_scalar(ed25519.N + 1)
+    assert not rfc8032.is_canonical_scalar(2**256 - 1)
+
+
+def test_hash_to_scalar_in_range():
+    """Vérifier que hash_to_scalar retourne toujours un scalaire dans [0, N)."""
+    test_inputs = [
+        (b"",),
+        (b"test",),
+        (b"a" * 100,),
+        (b"part1", b"part2", b"part3"),
+    ]
+    
+    for parts in test_inputs:
+        result = rfc8032.hash_to_scalar(*parts)
+        assert 0 <= result < ed25519.N
+
+
+@pytest.mark.parametrize("v", VECTORS, ids=IDS)
+def test_helpers_match_rfc_vectors(v):
+    """
+    Vérifier que les helpers produisent les mêmes résultats que les vecteurs RFC.
+    
+    Pour chaque vecteur :
+    1. expand_seed produit un scalaire s tel que encode([s]B) = public_key du vecteur
+    2. eddsa.sign construit avec les helpers produit la signature du vecteur
+    """
+    seed = bytes.fromhex(v["secret_key"])
+    msg = bytes.fromhex(v["message"])
+    expected_pubkey = bytes.fromhex(v["public_key"])
+    expected_sig = bytes.fromhex(v["signature"])
+    
+    # Test 1 : expand_seed + scalar_mult + encode = public_key
+    s, prefix = rfc8032.expand_seed(seed)
+    A_point = ed25519.scalar_mult(s, ed25519.B)
+    A_encoded = ed25519.encode(A_point)
+    assert A_encoded == expected_pubkey
+    
+    # Test 2 : Construction manuelle de la signature avec les helpers
+    # r = deterministic_nonce(prefix, msg)
+    r = rfc8032.deterministic_nonce(prefix, msg)
+    
+    # R = encode([r]B)
+    R_point = ed25519.scalar_mult(r, ed25519.B)
+    R = ed25519.encode(R_point)
+    
+    # k = challenge(R, A_encoded, msg)
+    k = rfc8032.challenge(R, A_encoded, msg)
+    
+    # S = (r + k*s) mod N
+    S = (r + k * s) % ed25519.N
+    
+    # Encoder S
+    S_bytes = rfc8032.encode_scalar(S)
+    
+    # Signature complète
+    signature_built = R + S_bytes
+    assert signature_built == expected_sig

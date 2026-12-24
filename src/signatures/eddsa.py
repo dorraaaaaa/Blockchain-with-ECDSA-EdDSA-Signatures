@@ -7,8 +7,8 @@ Contrairement à ECDSA, le nonce est dérivé de manière déterministe du messa
 """
 
 import os
-import hashlib
 from src.curves import ed25519
+from src.signatures import rfc8032
 
 
 def generate_keypair() -> tuple[bytes, bytes]:
@@ -48,12 +48,8 @@ def public_key_from_seed(seed: bytes) -> bytes:
     if len(seed) != 32:
         raise ValueError("seed doit faire 32 octets")
     
-    # Expansion du seed : h = SHA-512(seed)
-    h = hashlib.sha512(seed).digest()
-    
-    # Partie secrète : s = clamp(h[0:32])
-    # Le clamping assure : s ∈ [2^254, 2^255) et 8 | s
-    s = ed25519.clamp(h[:32])
+    # Expansion du seed via helper RFC 8032
+    s, _ = rfc8032.expand_seed(seed)
     
     # Calculer le point public : A = [s]B
     A = ed25519.scalar_mult(s, ed25519.B)
@@ -112,35 +108,29 @@ def sign(private_key: bytes, message: bytes) -> bytes:
     if len(private_key) != 32:
         raise ValueError("private_key doit faire 32 octets")
     
-    # Étape 1 : Expansion de la clé
-    h = hashlib.sha512(private_key).digest()
-    s = ed25519.clamp(h[:32])  # Scalaire secret clamped
-    prefix = h[32:]             # Prefix pour le nonce déterministe
+    # Étape 1 : Expansion de la clé via helper RFC 8032
+    s, prefix = rfc8032.expand_seed(private_key)
     
     # Calculer la clé publique A = [s]B
     A_point = ed25519.scalar_mult(s, ed25519.B)
     A = ed25519.encode(A_point)
     
-    # Étape 2 : Calcul du nonce déterministe
-    # r = H(prefix || M) mod N
-    r_hash = hashlib.sha512(prefix + message).digest()
-    r = int.from_bytes(r_hash, 'little') % ed25519.N
+    # Étape 2 : Calcul du nonce déterministe via helper RFC 8032
+    r = rfc8032.deterministic_nonce(prefix, message)
     
     # Étape 3 : Calculer R = [r]B (engagement)
     R_point = ed25519.scalar_mult(r, ed25519.B)
     R = ed25519.encode(R_point)
     
-    # Étape 4 : Calculer le challenge k = H(R || A || M) mod N
-    # C'est le défi Fiat-Shamir qui lie la signature au message
-    k_hash = hashlib.sha512(R + A + message).digest()
-    k = int.from_bytes(k_hash, 'little') % ed25519.N
+    # Étape 4 : Calculer le challenge k via helper RFC 8032
+    k = rfc8032.challenge(R, A, message)
     
     # Étape 5 : Calculer la réponse S = (r + k*s) mod N
     # Mathématiquement : [S]B = [r + k*s]B = [r]B + [k][s]B = R + [k]A
     S = (r + k * s) % ed25519.N
     
-    # Étape 6 : Encoder S en 32 octets little-endian
-    S_bytes = S.to_bytes(32, 'little')
+    # Étape 6 : Encoder S via helper RFC 8032
+    S_bytes = rfc8032.encode_scalar(S)
     
     # Signature complète : R || S (64 octets)
     return R + S_bytes
@@ -173,7 +163,7 @@ def _parse_and_challenge(public_key: bytes, message: bytes, signature: bytes) ->
     except ValueError:
         return None
     
-    # Extraire et décoder R
+    # Extraire R et S
     R_bytes = signature[:32]
     S_bytes = signature[32:]
     
@@ -182,16 +172,18 @@ def _parse_and_challenge(public_key: bytes, message: bytes, signature: bytes) ->
     except ValueError:
         return None
     
-    # Décoder S
-    S = int.from_bytes(S_bytes, 'little')
-    
-    # Vérifier S < N (non-malléabilité)
-    if S >= ed25519.N:
+    # Décoder S via helper RFC 8032
+    try:
+        S = rfc8032.decode_scalar(S_bytes)
+    except ValueError:
         return None
     
-    # Calculer le challenge k = H(R || A || M) mod N
-    k_hash = hashlib.sha512(R_bytes + public_key + message).digest()
-    k = int.from_bytes(k_hash, 'little') % ed25519.N
+    # Vérifier S < N (non-malléabilité) via helper RFC 8032
+    if not rfc8032.is_canonical_scalar(S):
+        return None
+    
+    # Calculer le challenge k via helper RFC 8032
+    k = rfc8032.challenge(R_bytes, public_key, message)
     
     return (A, R, S, k)
 
