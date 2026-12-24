@@ -10,8 +10,12 @@ dans test_ecdsa.py par comparaison directe avec python-ecdsa.
 """
 
 import hashlib
+import sys
+from pathlib import Path
 
-from rfc6979 import generate_k
+sys.path.insert(0, str(Path(__file__).parent.parent))
+
+from src.signatures.rfc6979 import generate_k
 
 Q_P256 = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 X_P256 = 0xC9AFA9D845BA75166B5C215767B1D6934E50C3DB36E89B127B8A622B120F6721

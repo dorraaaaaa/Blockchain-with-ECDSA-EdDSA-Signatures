@@ -6,7 +6,7 @@ Parametres officiels (SEC 2 / Certicom) : p, l'ordre n du sous-groupe
 engendre par G, et les coordonnees du point generateur G.
 """
 
-from fp import add, sub, mul, inverse
+from src.fp import add, sub, mul, inverse
 
 P = 2**256 - 2**32 - 977  # = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
 
