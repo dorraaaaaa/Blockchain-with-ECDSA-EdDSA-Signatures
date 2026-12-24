@@ -1,7 +1,7 @@
 import pytest
 
-import ecdsa as scratch
-from reference_wrapper import ReferenceECDSA, ReferenceEdDSA
+from signatures import ecdsa as scratch
+from signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 
 
 @pytest.mark.parametrize("signer", [ReferenceECDSA(), ReferenceEdDSA()])

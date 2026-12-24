@@ -9,7 +9,7 @@ from cryptography.hazmat.primitives.asymmetric.utils import (
     decode_dss_signature, encode_dss_signature)
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-import secp256k1 as curve
+from curves import secp256k1 as curve
 
 N = curve.N
 

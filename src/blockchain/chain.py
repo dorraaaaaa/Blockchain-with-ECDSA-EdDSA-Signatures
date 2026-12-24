@@ -5,16 +5,16 @@ d'autres objets dans `signers`.
 """
 import hashlib
 
-import secp256k1 as curve
+from curves import secp256k1 as curve
 from blockchain.transaction import SCHEME_ECDSA, SCHEME_EDDSA, Transaction
-from reference_wrapper import ReferenceECDSA, ReferenceEdDSA
+from signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 
 signers = {SCHEME_ECDSA: ReferenceECDSA(), SCHEME_EDDSA: ReferenceEdDSA()}
 
 
 def use_scratch():
     """Remplace la bibliotheque par nos implementations F4 (ECDSA) et F5 (EdDSA)."""
-    import ecdsa
+    from signatures import ecdsa
     from src.signatures import eddsa
     signers[SCHEME_ECDSA] = ecdsa
     signers[SCHEME_EDDSA] = eddsa

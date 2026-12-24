@@ -3,13 +3,13 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-for d in ("", "curves", "signatures", "security", "blockchain"):
+for d in ("", "security", "blockchain"):
     sys.path.insert(0, str(ROOT / "src" / d))
 import chain
-import ecdsa as scratch
+from signatures import ecdsa as scratch
 from benchmark.harness import bench, save, to_table
 from blockchain.transaction import Transaction
-from reference_wrapper import ReferenceECDSA, ReferenceEdDSA
+from signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 
 sys.path.insert(0, str(ROOT))
 from src.signatures import eddsa

@@ -2,7 +2,7 @@ import pytest
 
 import chain
 from helpers_s4 import make_tx
-from reference_wrapper import ReferenceEdDSA
+from signatures.reference_wrapper import ReferenceEdDSA
 
 eddsa = pytest.importorskip("src.signatures.eddsa")
 
