@@ -2,7 +2,7 @@ import hashlib
 
 import ecdsa as reflib  # bibliotheque de reference (F8-like, pour la validation croisee)
 
-import ecdsa_scratch as ecdsa
+from src.signatures import ecdsa
 import secp256k1 as curve
 
 N = curve.N

@@ -55,4 +55,5 @@ if __name__ == "__main__":
     print(f"cle privee originale : {hex(d)}")
     print(f"cle privee retrouvee : {hex(d_recovered)}")
     assert d == d_recovered, "l'attaque a echoue"
-    print("Attaque reussie : la reutilisation du nonce a permis de retrouver la cle privee.")
+    print("Attaque reussie : la réutilisation du nonce a permis de retrouver la cle privée.")
+    

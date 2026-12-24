@@ -2,14 +2,14 @@
 ECDSA from scratch sur secp256k1 (F4), nonce deterministe RFC 6979 (F6),
 contre-mesure de malleabilite low-s (SEC2).
 
-Interface alignee :
+Interface alignee sur celle demandee pour tout le projet :
     generate_keypair(), sign(private_key, message), verify(public_key, message, signature)
 """
 
 import hashlib
 import secrets
 
-import secp256k1 as curve
+import secp256k1 as curve   #from src.curves import secp256k1
 from fp import inverse
 from rfc6979 import generate_k
 
@@ -31,7 +31,11 @@ def _hash_message(message: bytes):
 
 def sign(private_key: int, message: bytes, low_s: bool = True) -> tuple[int, int]:
     e, h_bytes = _hash_message(message)
-    while True:
+    # generate_k est deterministe (meme cle + meme message -> toujours le meme k).
+    # Si jamais r=0 ou s=0 (probabilite ~1/n, jamais observable en pratique),
+    # rappeler generate_k a l'identique redonnerait exactement le meme k et
+    # boucherait indefiniment. Garde-fou explicite plutot qu'un `while True`.
+    for _ in range(10):
         k = generate_k(N, private_key, h_bytes, HASH)
         R = curve.scalar_mult(k, curve.G)
         r = R.x % N
@@ -43,9 +47,15 @@ def sign(private_key: int, message: bytes, low_s: bool = True) -> tuple[int, int
         if low_s and s > N // 2:      # SEC2 : on force la racine "basse"
             s = N - s
         return r, s
+    raise RuntimeError("r=0 ou s=0 de maniere repetee : evenement de probabilite negligeable")
 
 
 def verify(public_key: curve.Point, message: bytes, signature: tuple[int, int], low_s: bool = True) -> bool:
+    # Garde-fou contre les attaques par courbe invalide : point_add/point_double
+    # n'utilisent jamais B (seulement A), donc un point hors-courbe serait
+    # traite "normalement" par l'arithmetique sans ce controle explicite.
+    if public_key.is_infinity() or not curve.is_on_curve(public_key):
+        return False
     r, s = signature
     if not (1 <= r <= N - 1 and 1 <= s <= N - 1):
         return False

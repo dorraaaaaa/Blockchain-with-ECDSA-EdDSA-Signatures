@@ -1,36 +1,67 @@
-# Blockchain avec signatures ECDSA/EdDSA — structure du dépôt
+# Cryptographie sur Courbes Elliptiques & Mini-Blockchain (`ECDSA` vs `EdDSA`)
 
-```
+
+> Implémentation *from scratch* de deux standards de signatures numériques (**ECDSA** sur `secp256k1` et **EdDSA** sur `Ed25519`), analyse cryptographique (attaques ECDLP & failles réelles), validation croisée contre les vecteurs officiels (RFC 6979 / RFC 8032) et intégration dans une mini-blockchain à preuve de travail (Proof-of-Work).
+
+---
+
+## Objectif & Fil Conducteur
+
+L'objectif est de comprendre et de bâtir de bout en bout une chaîne de confiance cryptographique sans dépendre de boîtes noires mathématiques. Le flux d'exécution suit toujours la même logique :
+
+$$\text{Transaction} \xrightarrow{\text{Sérialisation canonique}} \text{Hash (SHA-256/512)} \xrightarrow{\text{Signature}} \text{Vérification} \longrightarrow \text{Bloc} \longrightarrow \text{Merkle Tree} \xrightarrow{\text{PoW}} \text{Chaîne Validée}$$
+
+---
+
+## 👥 Répartition de l'Équipe & Rôles
+
+Le projet est découpé en **4 pistes complémentaires** permettant de paralléliser le développement et de croiser les validations :
+
+| Membre | Piste principale | Modules livrés | Tests & Sécurité | Documentation |
+| :--- | :--- | :--- | :--- | :--- |
+| **Student 1** | **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` + `rfc6979.py` (F4) | `test_rfc6979_vectors.py` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
+| **Student 2** | **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) | `vectors_rfc8032/` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
+| **Student 3** | **ECDLP & Structures Blockchain** | `pollard_rho.py` (H1), `transaction.py` (B1), `block.py` (B2), `harness.py` (E1) | Tests unitaires H1/B1/B2/E1 | **TH3** & Benchmarks (E2) |
+| **Student 4** | **Intégration, Référence & PoW** | `reference_wrapper.py` (F8), `bsgs.py` (H2), `pow.py` (B3), `chain.py` (B4) | `replay_attack.py` (SEC7) | **TH4** & Benchmarks (E2) |
+
+> **Rôle transversal `G1` (Git/CI)** : Coordination du monorepo, gestion des Pull Requests et vérification automatique via GitHub Actions (`.github/workflows/ci.yml`).
+
+---
+
+## 🗺️ Architecture du Dépôt (Monorepo)
+
+```text
 projet-blockchain-signatures/
 ├── src/
-│   ├── fp.py                      # F1 (+F1′) — arithmetique F_p, fusion finale secp256k1/Ed25519 — Student 1 & 2
+│   ├── fp.py                      # F1 (+F1′) — Arithmétique F_p générique (fusion secp256k1/Ed25519)
 │   ├── curves/
-│   │   ├── secp256k1.py           # F2 — points sur secp256k1 (Weierstrass) — Student 1
-│   │   └── ed25519.py             # F3 — points sur Ed25519 (Edwards tordue) — Student 2
+│   │   ├── secp256k1.py           # F2 — Courbe de Weierstrass courte (y² = x³ + 7)
+│   │   └── ed25519.py             # F3 — Courbe d'Edwards tordue (-x² + y² = 1 + d·x²·y²)
 │   ├── signatures/
-│   │   ├── ecdsa.py               # F4 — ECDSA from scratch — Student 1
-│   │   ├── eddsa.py               # F5 — EdDSA from scratch — Student 2
-│   │   └── reference_wrapper.py   # F8 — wrapper Signer/Verifier sur une lib existante — Student 4
+│   │   ├── ecdsa.py               # F4 — ECDSA from scratch (nonce déterministe RFC 6979)
+│   │   ├── rfc6979.py             # F4 (interne) — génération HMAC du nonce k, utilisée par ecdsa.py
+│   │   ├── eddsa.py               # F5 — EdDSA / Ed25519 from scratch (RFC 8032)
+│   │   └── reference_wrapper.py   # F8 — Interface commune Signer/Verifier sur lib de référence
 │   ├── ecdlp/
-│   │   ├── pollard_rho.py         # H1 — Pollard's rho sur courbe jouet — Student 3
-│   │   └── bsgs.py                # H2 — Baby-Step Giant-Step — Student 4
+│   │   ├── pollard_rho.py         # H1 — Pollard's rho sur courbe jouet (mémoire O(1))
+│   │   └── bsgs.py                # H2 — Baby-Step Giant-Step (compromis temps/mémoire)
 │   ├── blockchain/
-│   │   ├── transaction.py         # B1 — structure + serialisation des transactions — Student 3
-│   │   ├── block.py               # B2 — bloc, chainage par hash, Merkle tree — Student 3
-│   │   ├── pow.py                 # B3 — Proof of Work + validation complete de la chaine — Student 4
-│   │   └── chain.py               # B4 — dispatch ECDSA/EdDSA, derivation d'adresse — Student 4
+│   │   ├── transaction.py         # B1 — Structure & sérialisation déterministe des transactions
+│   │   ├── block.py               # B2 — En-tête de bloc, chaînage par hash & Merkle Tree
+│   │   ├── pow.py                 # B3 — Proof of Work & validation intégrale de la chaîne
+│   │   └── chain.py               # B4 — Dispatch automatique ECDSA/EdDSA & dérivation d'adresse
 │   ├── security/
-│   │   ├── nonce_reuse.py         # SEC1 — vol de cle par reutilisation de nonce — Student 1
-│   │   ├── malleability.py        # SEC2 — contre-mesure low-s — Student 1
-│   │   ├── cofactor_attack.py     # SEC3 — attaques cofacteur / petit-sous-groupe (EdDSA) — Student 2
-│   │   └── replay_attack.py       # SEC7 — attaque par rejeu + nonce par compte — Student 4
+│   │   ├── nonce_reuse.py         # SEC1 — Vol de clé privée par réutilisation de nonce (ECDSA)
+│   │   ├── malleability.py        # SEC2 — Contre-mesure low-s (BIP-62)
+│   │   ├── cofactor_attack.py     # SEC3 — Attaques cofacteur / petit sous-groupe (EdDSA)
+│   │   └── replay_attack.py       # SEC7 — Attaque par rejeu & nonce séquentiel par compte
 │   └── benchmark/
-│       └── harness.py             # E1 — infrastructure de mesure de temps — Student 3
-│
-├── tests/                          # un fichier de test par module de src/ 
+│       └── harness.py             # E1 — Infrastructure de mesure des performances (temps/taille)
+├── tests/                         # Suite pytest miroir (1 fichier de test par module de src/)
 │   ├── test_fp.py
 │   ├── test_secp256k1.py
 │   ├── test_ed25519.py
+│   ├── test_rfc6979_vectors.py    # F6 — vecteurs officiels NIST P-256/SHA-256 en dur (Annexe A.2.5)
 │   ├── test_ecdsa.py
 │   ├── test_eddsa.py
 │   ├── test_reference_wrapper.py
@@ -45,258 +76,127 @@ projet-blockchain-signatures/
 │   ├── test_cofactor_attack.py
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
-│   ├── vectors_rfc6979/           # F6 — vecteurs de test RFC 6979 — Student 1
-│   └── vectors_rfc8032/           # F7 — vecteurs de test RFC 8032 — Student 2
-│
+│   └── vectors_rfc8032/           # F7 — vecteurs RFC 8032 (EdDSA) — à harmoniser avec Student 2 
 ├── docs/
-│   ├── theory.md                  # TH1+TH2+TH3+TH4 fusionnes — All of ussss
-│   └── report/                    # brouillons du rapport R1 — partage
-│
-├── benchmarks/results/            # sorties E2 : tableaux et graphes — Student 3 & 4
-├── .github/workflows/ci.yml       # G1 — CI (pytest a chaque push) — partage
+│   ├── theory.md                  # TH1 + TH2 + TH3 + TH4 fusionnés
+│   └── report/                    # Rapport final R1
+├── benchmarks/results/            # Sorties E2 (tableaux CSV et graphes comparatifs)
+├── .github/workflows/ci.yml       # G1 — Intégration continue (pytest à chaque push/PR)
 ├── requirements.txt
 ├── .gitignore
 └── README.md
-
-<<<<<<< HEAD
-=======
 ```
 
 
+---
 
+## Contrats Techniques & Règles « From Scratch »
 
+Avant tout développement, l'équipe s'est accordée sur **6 règles impératives** garantissant l'assemblage des modules :
 
-# Variables partagées — à valider 
+1. **Définition de « *from scratch* »** : Les grands entiers natifs de Python et `hashlib` (SHA-256 / SHA-512) sont autorisés. **Aucune bibliothèque externe de courbes elliptiques ou de signatures** n'est autorisée dans `fp.py`, `curves/` ou `signatures/ecdsa.py` / `eddsa.py`. La bibliothèque de référence est strictement confinée dans `reference_wrapper.py` (F8) pour servir de doublure de test et de validation croisée.
+2. **Interface commune `Signer/Verifier`** : Les modules `F4` (ECDSA), `F5` (EdDSA) et `F8` (Référence) exposent exactement la même API :
+   * `generate_keypair() -> (private_key, public_key)`
+   * `sign(private_key, message: bytes) -> signature`
+   * `verify(public_key, message: bytes, signature) -> bool`
+   * Un champ explicite `algo` (`"ECDSA"` ou `"EdDSA"`).
 
+   > ⚠️ **À trancher en équipe avant l'intégration (B1/B4)** : une autre option envisagée était un champ `SCHEME` sur un seul octet (`0x00`/`0x01`) plutôt qu'une chaîne de caractères — plus compact, mais moins lisible en debug. Les deux fonctionnent, il faut juste que tout le monde utilise la même convention.
+3. **Sérialisation déterministe des transactions** : Pour que la signature soit vérifiable indépendamment de l'implémentation, l'ordre des champs (`sender`, `public_key`, `recipient`, `amount`, `nonce`, `algo`, `signature`) et l'endianness des entiers sont strictement figés avant le hachage.
+4. **Courbes jouets identiques (ECDLP)** : `pollard_rho.py` (H1) et `bsgs.py` (H2) partagent les mêmes paramètres $(p, G, n)$ afin que leurs courbes temps/mémoire soient scientifiquement comparables.
+5. **Environnement unique** : Un seul `requirements.txt` et un seul lanceur de tests (`pytest`).
+6. **Workflow Git strict** : Voir la section dédiée ci-dessous.
 
-## 1. Interface commune (ECDSA / EdDSA / référence)
+---
 
-Les trois implémentations (F4, F5, F8) doivent exposer exactement les
-mêmes noms et les mêmes paramètres :
+## 📐 Fondements Mathématiques & Cryptographiques
 
-| Fonction | Signature proposée | Retour |
-|---|---|---|
-| Génération de clés | `generate_keypair()` | `(private_key, public_key)` |
-| Signature | `sign(private_key, message: bytes)` | `(r, s)` pour ECDSA, `signature: bytes` pour EdDSA |
-| Vérification | `verify(public_key, message: bytes, signature)` | `bool` |
+### 1. Corps Fini Premier $\mathbb{F}_p$ (`src/fp.py`)
+Les ordinateurs ne pouvant manipuler des nombres infinis, tous les calculs sont effectués modulo un grand nombre premier $p$. Cela borne la taille des nombres et garantit que tout élément non nul possède un **inverse multiplicatif** :
+* **Addition / Soustraction / Multiplication** : opérations modulaires classiques dans $\mathbb{Z}/p\mathbb{Z}$.
+* **Inversion modulaire ($a^{-1} \bmod p$)** : calculée via l'**algorithme d'Euclide étendu** ou le **petit théorème de Fermat** :
+  $$a^{-1} \equiv a^{p-2} \pmod p$$
+* **Exponentiation modulaire rapide** : algorithme *Square-and-Multiply* en $\mathcal{O}(\log_2 k)$.
 
-## 2. Indicateur d'algorithme (ECDSA vs EdDSA)
+### 2. Courbes Elliptiques (`src/curves/`)
+Les points d'une courbe elliptique forment un **groupe abélien additif** muni d'un élément neutre $\mathcal{O}$ (point à l'infini). La sécurité repose sur la dissymétrie : calculer $Q = [k]G$ (*Double-and-Add*) est rapide, tandis que retrouver $k$ connaissant $G$ et $Q$ (**problème ECDLP**) est calculatoirement infaisable pour de grands ordres.
 
-Le fichier de cadrage demande explicitement de décider comment une
-signature indique son algorithme. Proposition : un seul octet,
-plus lisible qu'un booléen ou un texte libre.
+| Paramètre | `secp256k1` (Weierstrass — `ecdsa.py`) | `Ed25519` (Edwards tordue — `eddsa.py`) |
+| :--- | :--- | :--- |
+| **Équation** | $y^2 \equiv x^3 + 7 \pmod p$ | $-x^2 + y^2 \equiv 1 + d x^2 y^2 \pmod p$ |
+| **Nombre premier $p$** | $2^{256} - 2^{32} - 977$ | $2^{255} - 19$ |
+| **Élément neutre $\mathcal{O}$** | Point à l'infini | $(0, 1)$ |
+| **Opposé $-P$** | $(x_P, -y_P \bmod p)$ | $(-x_P \bmod p, y_P)$ |
+| **Loi d'addition** | Pente $\lambda = \frac{y_Q - y_P}{x_Q - x_P}$ (cas distincts / tangente si $P = Q$) | Formule **complète** (pas de cas particulier, résistante aux canaux auxiliaires) |
+| **Ordre & Cofacteur** | Ordre premier $n$ ($h = 1$) | Ordre $8 \cdot \ell$ ($h = 8$) |
 
-| Variable | Valeur proposée |
-|---|---|
-| `SCHEME_ECDSA` | `0x00` |
-| `SCHEME_EDDSA` | `0x01` |
+### 3. Protocoles de Signature (`src/signatures/`)
 
-## 3. Format et encodage d'une transaction
+| Propriété | **ECDSA** (`secp256k1` / RFC 6979) | **EdDSA / Ed25519** (RFC 8032) |
+| :--- | :--- | :--- |
+| **Clé privée / publique** | $d \in [1, n-1]$, $Q = [d]G$ | $s$ issu de SHA-512(clé), $A = [s]B$ |
+| **Génération du nonce** | Déterministe via HMAC-SHA256 (**RFC 6979**) | Déterministe par construction via **SHA-512** |
+| **Signature** | $(r, s)$ avec $r = ([k]G)_x \bmod n$ et $s = k^{-1}(z + r \cdot d) \bmod n$ | $(R, S)$ avec $R = [r]B$ et $S = (r + H(R \parallel A \parallel M) \cdot s) \bmod \ell$ |
+| **Vérification** | $u_1 = z s^{-1}$, $u_2 = r s^{-1} \implies ([u_1]G + [u_2]Q)_x \stackrel{?}{=} r$ | $[S]B \stackrel{?}{=} R + [H(R \parallel A \parallel M)]A$ |
 
-Ordre des champs repris du fichier de cadrage, avec un encodage
-précis pour chacun (c'est le point le plus sensible : un désaccord
-ici casse toutes les vérifications de signature entre les parties).
+*Preuve rapide de correction ECDSA (TH1)* :  
+$$[u_1]G + [u_2]Q = [z s^{-1}]G + [r s^{-1} d]G = [(z + r d) s^{-1}]G = [k]G = R \implies R_x \bmod n = r.$$
 
-| Champ | Nom proposé | Encodage | Taille |
-|---|---|---|---|
-| Expéditeur | `SENDER_ADDRESS` | hash de la clé publique (voir note B4 ci-dessous) | 20 octets |
-| Clé publique | `PUBLIC_KEY` | compressée pour ECDSA (0x02/0x03 + x), encodage natif pour EdDSA | 33 octets (ECDSA) / 32 octets (EdDSA) |
-| Destinataire | `RECIPIENT_ADDRESS` | identique à `SENDER_ADDRESS` | 20 octets |
-| Montant | `AMOUNT` | entier non signé, big-endian | 8 octets |
-| Nonce de transaction | `TX_NONCE` | entier non signé, big-endian, incrémental par compte (anti-rejeu, SEC7) | 8 octets |
-| Algorithme | `SCHEME` | voir section 2 | 1 octet |
-| Signature | `SIGNATURE` | r \|\| s bruts pour ECDSA (pas de DER) ; encodage natif Ed25519 | 64 octets dans les deux cas |
+### 4. Cryptanalyse : Attaquer l'ECDLP (`src/ecdlp/`)
+Sur des courbes jouets de petit ordre $n$, on illustre expérimentalement les deux algorithmes génériques en $\mathcal{O}(\sqrt{n})$ :
+* **Baby-Step Giant-Step (`bsgs.py`)** : Compromis temps/mémoire — $\mathcal{O}(\sqrt{n})$ en temps et $\mathcal{O}(\sqrt{n})$ en RAM via une table de hachage.
+* **Pollard's Rho (`pollard_rho.py`)** : Marche pseudo-aléatoire et détection de cycle de Floyd — $\mathcal{O}(\sqrt{n})$ en temps mais **mémoire constante $\mathcal{O}(1)$**.
 
-Deux constantes globales à fixer une fois pour toutes, utilisées par
-cet encodage :
+---
 
-| Variable | Valeur proposée |
-|---|---|
-| `BYTE_ORDER` | `"big"` (big-endian partout) |
-| `STR_ENCODING` | `"utf-8"` (si un champ texte est ajouté plus tard) |
+## 🛡️ Sécurité, Attaques & Contre-Mesures (`src/security/`)
 
-**Piège à éviter!!!!!!** : `TX_NONCE`
-(anti-rejeu, champ de la transaction) et le nonce `k` d'ECDSA/EdDSA
-(aléa de signature, jamais stocké dans la transaction) sont deux
-choses totalement différentes qui portent le même mot — ne pas les
-confondre dans le code ni dans le rapport.
+> ⚠️ **Attention au piège sémantique sur le mot *« nonce »*** :  
+> * Dans **ECDSA** (`nonce_reuse.py`), le **nonce cryptographique $k$** est un aléa unique par signature. Sa réutilisation détruit la clé privée.  
+> * Dans la **Blockchain** (`replay_attack.py`), le **nonce de transaction** est un simple compteur séquentiel par compte empêchant le rejeu.
 
-**Note pour B4 (dispatch + dérivation d'adresse)** : comme la
-signature fait 64 octets dans les deux cas, le code qui lit une
-transaction n'a pas besoin de connaître l'algorithme pour savoir
-combien d'octets lire pour `SIGNATURE` — un vrai gain de simplicité
-qui vient du choix d'encodage brut (pas DER) pour ECDSA.
+1. **Réutilisation de nonce (`nonce_reuse.py` — SEC1)** : Si deux messages distincts ($z_1, z_2$) sont signés avec le même $k$, on observe $r_1 = r_2 = r$. Un attaquant retrouve immédiatement $k$ puis la clé privée $d$ :
+   $$k = \frac{z_1 - z_2}{s_1 - s_2} \bmod n \implies d = \frac{s_1 k - z_1}{r} \bmod n$$
+   *Contre-mesure* : Génération déterministe du nonce selon la **RFC 6979**.
+2. **Malléabilité de signature (`malleability.py` — SEC2)** : Dans ECDSA, si $(r, s)$ est valide, alors $(r, -s \bmod n)$ l'est aussi. Un tiers peut donc altérer une signature (et donc le TXID) sans posséder la clé privée.  
+   *Contre-mesure (BIP-62)* : Imposer la forme canonique **low-$s$** ($s \le n/2$).
+3. **Attaque par petit sous-groupe / cofacteur (`cofactor_attack.py` — SEC3)** : Sur Ed25519 ($h = 8$), l'injection d'un point d'ordre divisant $8$ peut biaiser la vérification standard.  
+   *Contre-mesure* : Utiliser l'équation de vérification cofacteur $[8S]B = [8]R + [8H(R \parallel A \parallel M)]A$.
+4. **Attaque par rejeu (`replay_attack.py` — SEC7)** : Réémission d'une transaction valide pour vider un solde.  
+   *Contre-mesure* : Validation stricte d'un `nonce` séquentiel propre à chaque émetteur.
 
-## 4. Paramètres de la courbe jouet pour l'ECDLP (H1 Pollard's rho / H2 BSGS)
+---
 
-Student 3 et Student 4 doivent utiliser exactement les mêmes valeurs
-pour que leurs temps de calcul soient comparables (H3). Courbe
-calculée et vérifiée (primalité de `p` et de l'ordre, point générateur
-confirmé sur la courbe, ordre confirmé par calcul direct) :
+## ⚙️ Installation, Tests & Benchmarks
 
-| Variable | Valeur |
-|---|---|
-| `TOY_P` | `1000003` (premier) |
-| `TOY_A` | `0` |
-| `TOY_B` | `7` |
-| `TOY_N` | `999007` (ordre du groupe, premier — donc tout point ≠ O est générateur) |
-| `TOY_GX` | `2` |
-| `TOY_GY` | `579196` |
+```bash
+# 1. Installer les dépendances du projet
+pip install -r requirements.txt
 
-Avec ces valeurs, `TOY_N * G` redonne bien le point à l'infini (vérifié
-par calcul). Un défi tout prêt pour tester vos implémentations de H1
-et H2 sans révéler la réponse à l'avance pendant que vous développez :
+# 2. Exécuter l'intégralité de la suite de tests (incluant RFC 6979 & RFC 8032)
+pytest -v
 
-| Variable | Valeur |
-|---|---|
-| `TOY_Q_X` | `564371` |
-| `TOY_Q_Y` | `979953` |
+# 3. Lancer uniquement les tests d'un module ou d'une attaque
+pytest tests/test_fp.py tests/test_secp256k1.py tests/test_ecdsa.py
+pytest tests/test_nonce_reuse.py tests/test_malleability.py
 
-`TOY_Q` a été généré comme `k·G` pour un `k` secret (confirmé par
-recherche exhaustive sur les ~10⁶ points, donc résoluble). Le but de
-H1/H2 est de retrouver ce `k` — ne le cherchez pas en lisant le
-fichier, codez l'algorithme. Avec `p ≈ 10⁶`, Pollard's rho et BSGS
-doivent le trouver en environ `√n ≈ 1000` opérations, contre `n ≈ 10⁶`
-pour une recherche exhaustive : c'est exactement l'écart que H3 doit
-mesurer et expliquer.
-
-## 5. Convention de nommage pour secp256k1 / Ed25519 (F2 / F3)
-
-Ces valeurs sont des standards fixes (pas une décision d'équipe), mais
-pour que le code reste lisible et cohérent entre les deux pistes,
-même convention de noms dans chaque module (`curves/secp256k1.py` et
-`curves/ed25519.py`), sans préfixe — le nom du module sert déjà de
-namespace :
-
-```
-P    # nombre premier du corps
-A, B # coefficients de la courbe (Weierstrass) — ou le coefficient d
-     # de la forme d'Edwards pour Ed25519
-N    # ordre du sous-groupe engendré par G
-GX, GY  # coordonnées du point générateur
-
-
-Ça permet d'écrire `secp256k1.N` et `ed25519.N` sans ambiguïté, et de
-fusionner plus facilement `fp.py` (F1/F1′) en fin de projet puisque
-les deux courbes exposent la même forme.
-
+# 4. Exécuter les benchmarks comparatifs ECDSA vs EdDSA
+# (PYTHONPATH=src, pas "python -m src...", car curves/signatures/security
+#  s'importent directement depuis src/ — voir tests/conftest.py)
+PYTHONPATH=src python3 -m benchmark.harness
 ```
 
+---
 
+## 🌿 Convention Git & Intégration Continue (CI)
 
-
-
-# Variables partagées — à valider 
-
-
-## 1. Interface commune (ECDSA / EdDSA / référence)
-
-Les trois implémentations (F4, F5, F8) doivent exposer exactement les
-mêmes noms et les mêmes paramètres :
-
-| Fonction | Signature proposée | Retour |
-|---|---|---|
-| Génération de clés | `generate_keypair()` | `(private_key, public_key)` |
-| Signature | `sign(private_key, message: bytes)` | `(r, s)` pour ECDSA, `signature: bytes` pour EdDSA |
-| Vérification | `verify(public_key, message: bytes, signature)` | `bool` |
-
-## 2. Indicateur d'algorithme (ECDSA vs EdDSA)
-
-Le fichier de cadrage demande explicitement de décider comment une
-signature indique son algorithme. Proposition : un seul octet,
-plus lisible qu'un booléen ou un texte libre.
-
-| Variable | Valeur proposée |
-|---|---|
-| `SCHEME_ECDSA` | `0x00` |
-| `SCHEME_EDDSA` | `0x01` |
-
-## 3. Format et encodage d'une transaction
-
-Ordre des champs repris du fichier de cadrage, avec un encodage
-précis pour chacun (c'est le point le plus sensible : un désaccord
-ici casse toutes les vérifications de signature entre les parties).
-
-| Champ | Nom proposé | Encodage | Taille |
-|---|---|---|---|
-| Expéditeur | `SENDER_ADDRESS` | hash de la clé publique (voir note B4 ci-dessous) | 20 octets |
-| Clé publique | `PUBLIC_KEY` | compressée pour ECDSA (0x02/0x03 + x), encodage natif pour EdDSA | 33 octets (ECDSA) / 32 octets (EdDSA) |
-| Destinataire | `RECIPIENT_ADDRESS` | identique à `SENDER_ADDRESS` | 20 octets |
-| Montant | `AMOUNT` | entier non signé, big-endian | 8 octets |
-| Nonce de transaction | `TX_NONCE` | entier non signé, big-endian, incrémental par compte (anti-rejeu, SEC7) | 8 octets |
-| Algorithme | `SCHEME` | voir section 2 | 1 octet |
-| Signature | `SIGNATURE` | r \|\| s bruts pour ECDSA (pas de DER) ; encodage natif Ed25519 | 64 octets dans les deux cas |
-
-Deux constantes globales à fixer une fois pour toutes, utilisées par
-cet encodage :
-
-| Variable | Valeur proposée |
-|---|---|
-| `BYTE_ORDER` | `"big"` (big-endian partout) |
-| `STR_ENCODING` | `"utf-8"` (si un champ texte est ajouté plus tard) |
-
-**Piège à éviter!!!!!!** : `TX_NONCE`
-(anti-rejeu, champ de la transaction) et le nonce `k` d'ECDSA/EdDSA
-(aléa de signature, jamais stocké dans la transaction) sont deux
-choses totalement différentes qui portent le même mot — ne pas les
-confondre dans le code ni dans le rapport.
-
-**Note pour B4 (dispatch + dérivation d'adresse)** : comme la
-signature fait 64 octets dans les deux cas, le code qui lit une
-transaction n'a pas besoin de connaître l'algorithme pour savoir
-combien d'octets lire pour `SIGNATURE` — un vrai gain de simplicité
-qui vient du choix d'encodage brut (pas DER) pour ECDSA.
-
-## 4. Paramètres de la courbe jouet pour l'ECDLP (H1 Pollard's rho / H2 BSGS)
-
-Student 3 et Student 4 doivent utiliser exactement les mêmes valeurs
-pour que leurs temps de calcul soient comparables (H3). Courbe
-calculée et vérifiée (primalité de `p` et de l'ordre, point générateur
-confirmé sur la courbe, ordre confirmé par calcul direct) :
-
-| Variable | Valeur |
-|---|---|
-| `TOY_P` | `1000003` (premier) |
-| `TOY_A` | `0` |
-| `TOY_B` | `7` |
-| `TOY_N` | `999007` (ordre du groupe, premier — donc tout point ≠ O est générateur) |
-| `TOY_GX` | `2` |
-| `TOY_GY` | `579196` |
-
-Avec ces valeurs, `TOY_N * G` redonne bien le point à l'infini (vérifié
-par calcul). Un défi tout prêt pour tester vos implémentations de H1
-et H2 sans révéler la réponse à l'avance pendant que vous développez :
-
-| Variable | Valeur |
-|---|---|
-| `TOY_Q_X` | `564371` |
-| `TOY_Q_Y` | `979953` |
-
-`TOY_Q` a été généré comme `k·G` pour un `k` secret (confirmé par
-recherche exhaustive sur les ~10⁶ points, donc résoluble). Le but de
-H1/H2 est de retrouver ce `k` — ne le cherchez pas en lisant le
-fichier, codez l'algorithme. Avec `p ≈ 10⁶`, Pollard's rho et BSGS
-doivent le trouver en environ `√n ≈ 1000` opérations, contre `n ≈ 10⁶`
-pour une recherche exhaustive : c'est exactement l'écart que H3 doit
-mesurer et expliquer.
-
-## 5. Convention de nommage pour secp256k1 / Ed25519 (F2 / F3)
-
-Ces valeurs sont des standards fixes (pas une décision d'équipe), mais
-pour que le code reste lisible et cohérent entre les deux pistes,
-même convention de noms dans chaque module (`curves/secp256k1.py` et
-`curves/ed25519.py`), sans préfixe — le nom du module sert déjà de
-namespace :
-
-```
-P    # nombre premier du corps
-A, B # coefficients de la courbe (Weierstrass) — ou le coefficient d
-     # de la forme d'Edwards pour Ed25519
-N    # ordre du sous-groupe engendré par G
-GX, GY  # coordonnées du point générateur
-
-
-Ça permet d'écrire `secp256k1.N` et `ed25519.N` sans ambiguïté, et de
-fusionner plus facilement `fp.py` (F1/F1′) en fin de projet puisque
-les deux courbes exposent la même forme.
-```
+* **Branches** :
+  * `main` : branche stable, protégée (fusion uniquement depuis `dev` quand la CI est verte).
+  * `dev` : branche d'intégration de l'équipe.
+  * Branches de fonctionnalités : `<etudiant>/<tache>-<module>` (ex : `etudiant1/f1-fp`, `etudiant1/f4-ecdsa`, `etudiant3/h1-pollard-rho`).
+* **Messages de commit** (Conventional Commits) :
+  * `feat(f1): inverse modulaire via Euclide étendu`
+  * `test(f6): ajout des vecteurs officiels RFC 6979`
+  * `fix(sec2): rejet des signatures high-s dans le vérificateur ECDSA`
+  * `docs(th1): preuve algébrique de correction ECDSA`
+* **Pull Requests** : Toute fusion vers `dev` requiert la relecture d'un pair et le passage de `pytest` via GitHub Actions (`.github/workflows/ci.yml`).
