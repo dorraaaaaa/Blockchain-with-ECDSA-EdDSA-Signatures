@@ -6,7 +6,9 @@ Parametres officiels (SEC 2 / Certicom) : p, l'ordre n du sous-groupe
 engendre par G, et les coordonnees du point generateur G.
 """
 
-from fp import P, add, sub, mul, inverse
+from fp import add, sub, mul, inverse
+
+P = 2**256 - 2**32 - 977  # = 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEFFFFFC2F
 
 A = 0
 B = 7
@@ -88,9 +90,9 @@ def point_double(pt: Point) -> Point:
     if pt.is_infinity() or pt.y == 0:
         return INFINITY
     # lambda = (3x^2 + a) / (2y), ici a = 0
-    lam = mul(mul(3, mul(pt.x, pt.x)), inverse(mul(2, pt.y)))
-    x3 = sub(mul(lam, lam), mul(2, pt.x))
-    y3 = sub(mul(lam, sub(pt.x, x3)), pt.y)
+    lam = mul(mul(3, mul(pt.x, pt.x, P), P), inverse(mul(2, pt.y, P), P), P)
+    x3 = sub(mul(lam, lam, P), mul(2, pt.x, P), P)
+    y3 = sub(mul(lam, sub(pt.x, x3, P), P), pt.y, P)
     return Point(x3, y3)
 
 
@@ -103,9 +105,9 @@ def point_add(p1: Point, p2: Point) -> Point:
         if (p1.y + p2.y) % P == 0:
             return INFINITY          # P + (-P) = point a l'infini
         return point_double(p1)      # p1 == p2
-    lam = mul(sub(p2.y, p1.y), inverse(sub(p2.x, p1.x)))
-    x3 = sub(sub(mul(lam, lam), p1.x), p2.x)
-    y3 = sub(mul(lam, sub(p1.x, x3)), p1.y)
+    lam = mul(sub(p2.y, p1.y, P), inverse(sub(p2.x, p1.x, P), P), P)
+    x3 = sub(sub(mul(lam, lam, P), p1.x, P), p2.x, P)
+    y3 = sub(mul(lam, sub(p1.x, x3, P), P), p1.y, P)
     return Point(x3, y3)
 
 
