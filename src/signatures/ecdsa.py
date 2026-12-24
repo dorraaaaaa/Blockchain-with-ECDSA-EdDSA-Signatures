@@ -9,7 +9,7 @@ Interface alignee sur celle demandee pour tout le projet :
 import hashlib
 import secrets
 
-import secp256k1 as curve
+import secp256k1 as curve   #from src.curves import secp256k1
 from fp import inverse
 from rfc6979 import generate_k
 
