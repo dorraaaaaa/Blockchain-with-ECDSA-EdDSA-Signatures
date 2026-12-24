@@ -38,7 +38,7 @@ Le projet est découpé en **4 pistes complémentaires** permettant de parallél
 | Membre | Piste principale | Modules livrés | Tests & Sécurité | Documentation |
 | :--- | :--- | :--- | :--- | :--- |
 | **Student 1** | **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` + `rfc6979.py` (F4) | `test_rfc6979_vectors.py` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
-| **Student 2** | **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) | `vectors_rfc8032/` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
+| **Student 2** | **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) + `rfc8032.py` (F5) | `test_rfc6979_vectors.py` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
 | **Student 3** | **ECDLP & Structures Blockchain** | `pollard_rho.py` (H1), `transaction.py` (B1), `block.py` (B2), `harness.py` (E1) | Tests unitaires H1/B1/B2/E1 | **TH3** & Benchmarks (E2) |
 | **Student 4** | **Intégration, Référence & PoW** | `reference_wrapper.py` (F8), `bsgs.py` (H2), `pow.py` (B3), `chain.py` (B4) | `replay_attack.py` (SEC7) | **TH4** & Benchmarks (E2) |
 
