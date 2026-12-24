@@ -17,3 +17,33 @@ class NonceRegistry:
             return False
         self._next[tx.sender] = tx.tx_nonce + 1
         return True
+
+
+def demo():
+    """Demonstration : la meme transaction signee est envoyee deux fois."""
+    import chain
+    from blockchain.transaction import SCHEME_EDDSA, Transaction
+
+    signer = chain.signers[SCHEME_EDDSA]
+    private, public = signer.generate_keypair()
+    tx = Transaction(chain.address(public), public, b"\x11" * 20, 10, 0, SCHEME_EDDSA)
+    tx.sign(private, signer.sign)
+
+    print("Sans protection (signature seule) :")
+    for essai in (1, 2):
+        print(f"  envoi {essai} : acceptee = {chain.verify_transaction(tx)}")
+
+    print("Avec le nonce par compte :")
+    registry = NonceRegistry()
+    for essai in (1, 2):
+        ok = chain.verify_transaction(tx) and registry.accept(tx)
+        print(f"  envoi {essai} : acceptee = {ok}")
+
+
+if __name__ == "__main__":
+    import sys
+    from pathlib import Path
+
+    src = Path(__file__).resolve().parents[1]
+    sys.path[:0] = [str(src), str(src / "blockchain")]
+    demo()
