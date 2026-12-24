@@ -1,9 +1,4 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from src.curves import secp256k1 as curve
+import secp256k1 as curve
 
 
 def test_generateur_sur_la_courbe():

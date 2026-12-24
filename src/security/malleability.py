@@ -22,8 +22,8 @@ low_s) : ne jamais accepter que la racine "basse" s <= n/2, ce qui rend la
 signature canonique et unique pour un (message, cle) donne.
 """
 
-from src.curves import secp256k1 as curve
-from src.signatures import ecdsa
+from curves import secp256k1 as curve
+from signatures import ecdsa
 
 N = curve.N
 

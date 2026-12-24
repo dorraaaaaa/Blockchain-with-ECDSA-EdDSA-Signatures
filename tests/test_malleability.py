@@ -1,11 +1,7 @@
 import pytest
-import sys
-from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).parent.parent))
-
-from src.security import malleability
-from src.signatures import ecdsa
+from security import malleability
+from signatures import ecdsa
 
 
 def test_signature_malleee_a_le_meme_r():
