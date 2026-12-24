@@ -334,3 +334,4 @@ Ed25519 suit **RFC 8032** :
 - Y. Romailler & S. Pelissier : Practical fault attack against the Ed25519 and EdDSA
   signature schemes (FDTC 2017)
 - libsodium documentation : Signatures (Ed25519)
+
