@@ -59,6 +59,7 @@ projet-blockchain-signatures/
 │   │   ├── ecdsa.py               # F4 — ECDSA from scratch (nonce déterministe RFC 6979)
 │   │   ├── rfc6979.py             # F4 (interne) — génération HMAC du nonce k, utilisée par ecdsa.py
 │   │   ├── eddsa.py               # F5 — EdDSA / Ed25519 from scratch (RFC 8032)
+│   │   ├── rfc8032.py             # F5 (interne)
 │   │   └── reference_wrapper.py   # F8 — Interface commune Signer/Verifier sur lib de référence
 │   ├── ecdlp/
 │   │   ├── pollard_rho.py         # H1 — Pollard's rho sur courbe jouet (mémoire O(1))
@@ -79,7 +80,6 @@ projet-blockchain-signatures/
 │   ├── test_fp.py
 │   ├── test_secp256k1.py
 │   ├── test_ed25519.py
-│   ├── test_rfc6979_vectors.py    # F6 — vecteurs officiels NIST P-256/SHA-256 en dur (Annexe A.2.5)
 │   ├── test_ecdsa.py
 │   ├── test_eddsa.py
 │   ├── test_reference_wrapper.py
@@ -94,7 +94,8 @@ projet-blockchain-signatures/
 │   ├── test_cofactor_attack.py
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
-│   └── vectors_rfc8032/           # F7 — vecteurs RFC 8032 (EdDSA) — à harmoniser avec Student 2 (voir note ⚠️ plus bas)
+│   ├── test_rfc6979_vectors.py    # F6 — vecteurs officiels NIST P-256/SHA-256 en dur 
+│   └── test_rfc8032_vectors.py    # F7
 ├── docs/
 │   ├── theory.md                  # TH1 + TH2 + TH3 + TH4 fusionnés
 │   └── report/                    # Rapport final R1
