@@ -48,7 +48,7 @@ projet-blockchain-signatures/
 │   ├── test_replay_attack.py
 │   ├── test_benchmark.py
 │   ├── test_rfc6979_vectors.py    # F6 — vecteurs de test RFC 6979 — Student 1
-│   └── test_rfc6979_vectors.py    # F7 — vecteurs de test RFC 8032 — Student 2
+│   └── test_rfc8032_vectors.py    # F7 — vecteurs de test RFC 8032 — Student 2
 │
 ├── docs/
 │   ├── theory.md                  # TH1+TH2+TH3+TH4 fusionnes — All of ussss
