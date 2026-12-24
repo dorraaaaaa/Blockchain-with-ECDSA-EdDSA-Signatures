@@ -18,7 +18,7 @@ de petit ordre pour éviter les forgeries et garantir la cohérence.
 """
 
 import hashlib
-from src import fp_ed25519 as fp
+from src import fp
 from src.curves import ed25519
 from src.signatures import eddsa
 
@@ -102,11 +102,12 @@ def find_torsion_point_order_4() -> ed25519.Point:
     """
     # Calculer √(-1) mod p
     # Pour p ≡ 5 mod 8, on utilise : √(-1) = 2^((p-1)/4) mod p
-    minus_one = fp.P - 1
-    sqrt_minus_one = fp.square_and_multiply(2, (fp.P - 1) // 4, fp.P)
+    P = ed25519.P
+    minus_one = P - 1
+    sqrt_minus_one = fp.square_and_multiply(2, (P - 1) // 4, P)
     
     # Vérifier que c'est bien une racine carrée de -1
-    assert fp.mul(sqrt_minus_one, sqrt_minus_one, fp.P) == minus_one
+    assert fp.mul(sqrt_minus_one, sqrt_minus_one, P) == minus_one
     
     # Point (√(-1), 0) en coordonnées affines
     x = sqrt_minus_one

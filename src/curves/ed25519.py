@@ -8,10 +8,10 @@ Coordonnées étendues (X, Y, Z, T) : x = X/Z, y = Y/Z, T = X*Y/Z.
 L'avantage est d'éviter les inversions modulaires coûteuses dans les opérations de groupe.
 """
 
-from src import fp_ed25519 as fp
+from src import fp
 
 # Constantes de la courbe Ed25519
-P = fp.P  # 2^255 - 19
+P = 2**255 - 19
 A = fp.neg(1, P)  # -1 mod P
 D = fp.mul(fp.neg(121665, P), fp.inverse(121666, P), P)  # -121665/121666 mod P
 
