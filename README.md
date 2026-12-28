@@ -97,8 +97,10 @@ projet-blockchain-signatures/
 │   ├── test_rfc6979_vectors.py    # F6 — vecteurs officiels NIST P-256/SHA-256 en dur 
 │   └── test_rfc8032_vectors.py    # F7
 ├── docs/
-│   ├── theory.md                  # TH1 + TH2 + TH3 + TH4 fusionnés
-│   └── report/                    # Rapport final R1
+│   ├── TH1- Theory ECDSA-secp256k1.md
+│   ├── TH2 - Theory EdDSA-Ed25519.md
+│   ├── TH3
+│   └── TH4.md
 ├── benchmarks/results/            # Sorties E2 (tableaux CSV et graphes comparatifs)
 ├── .github/workflows/ci.yml       # G1 — Intégration continue (pytest à chaque push/PR)
 ├── requirements.txt
@@ -220,19 +222,19 @@ L'écart n'est pas une erreur d'implémentation : `python-ecdsa` s'appuie en int
 
 ```bash
 # 1. Installer les dépendances du projet
-pip install -r requirements.txt
+python -m venv .venv
+.venv/bin/python -m pip install --upgrade pip
+.venv/bin/python -m pip install -e ".[test]"
 
 # 2. Exécuter l'intégralité de la suite de tests (incluant RFC 6979 & RFC 8032)
-pytest -v
+.venv/bin/python -m pytest -v
 
 # 3. Lancer uniquement les tests d'un module ou d'une attaque
-pytest tests/test_fp.py tests/test_secp256k1.py tests/test_ecdsa.py
-pytest tests/test_nonce_reuse.py tests/test_malleability.py
+.venv/bin/python -m pytest tests/test_fp.py tests/test_secp256k1.py tests/test_ecdsa.py
+.venv/bin/python -m pytest tests/test_nonce_reuse.py tests/test_malleability.py
 
 # 4. Exécuter les benchmarks comparatifs ECDSA vs EdDSA
-# (PYTHONPATH=src, pas "python -m src...", car curves/signatures/security
-#  s'importent directement depuis src/ — voir tests/conftest.py)
-PYTHONPATH=src python3 -m benchmark.harness
+.venv/bin/python -m src.benchmark.harness
 ```
 
 ---

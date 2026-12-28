@@ -45,7 +45,7 @@ def public_key_from_seed(seed: bytes) -> bytes:
       ce qui permet une multiplication scalaire à temps constant en évitant
       les branchements conditionnels sur la longueur
     """
-    if len(seed) != 32:
+    if not isinstance(seed, bytes) or len(seed) != 32:
         raise ValueError("seed doit faire 32 octets")
     
     # Expansion du seed via helper RFC 8032
@@ -105,8 +105,10 @@ def sign(private_key: bytes, message: bytes) -> bytes:
     
     6. Retourner R || S (64 octets)
     """
-    if len(private_key) != 32:
+    if not isinstance(private_key, bytes) or len(private_key) != 32:
         raise ValueError("private_key doit faire 32 octets")
+    if not isinstance(message, bytes):
+        raise TypeError("message doit etre des octets")
     
     # Étape 1 : Expansion de la clé via helper RFC 8032
     s, prefix = rfc8032.expand_seed(private_key)
@@ -220,6 +222,10 @@ def verify(public_key: bytes, message: bytes, signature: bytes) -> bool:
        computationnellement impossible de trouver S tel que l'équation tienne
        (problème du logarithme discret).
     """
+    if (not isinstance(public_key, bytes) or not isinstance(message, bytes)
+            or not isinstance(signature, bytes)):
+        return False
+
     # Parse et calcule le challenge
     parsed = _parse_and_challenge(public_key, message, signature)
     if parsed is None:
@@ -251,6 +257,10 @@ def verify_cofactored(public_key: bytes, message: bytes, signature: bytes) -> bo
     
     Utilisé principalement pour démontrer les vulnérabilités liées au cofacteur.
     """
+    if (not isinstance(public_key, bytes) or not isinstance(message, bytes)
+            or not isinstance(signature, bytes)):
+        return False
+
     # Parse et calcule le challenge
     parsed = _parse_and_challenge(public_key, message, signature)
     if parsed is None:
@@ -300,6 +310,10 @@ def verify_strict(public_key: bytes, message: bytes, signature: bytes) -> bool:
     3. Rejeter si R a un ordre petit (R ∈ groupe de torsion)
     4. Vérifier l'équation [S]B == R + [k]A
     """
+    if (not isinstance(public_key, bytes) or not isinstance(message, bytes)
+            or not isinstance(signature, bytes)):
+        return False
+
     # Parse et calcule le challenge
     parsed = _parse_and_challenge(public_key, message, signature)
     if parsed is None:

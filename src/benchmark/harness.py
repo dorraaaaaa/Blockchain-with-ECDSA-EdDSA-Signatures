@@ -77,7 +77,10 @@ def save(results: List[Result], path_prefix: str) -> None:
 
 if __name__ == "__main__":
     import hashlib
-    from blockchain.block import merkle_root
+    try:
+        from src.blockchain.block import merkle_root
+    except ImportError:
+        from blockchain.block import merkle_root
     data = b"m" * 100
     leaves = [bytes([i % 256]) * 100 for i in range(500)]
     print(to_table([

@@ -9,9 +9,14 @@ Interface alignee sur celle demandee pour tout le projet :
 import hashlib
 import secrets
 
-from curves import secp256k1 as curve  
-from fp import inverse
-from signatures.rfc6979 import generate_k
+try:
+    from curves import secp256k1 as curve
+    from fp import inverse
+    from signatures.rfc6979 import generate_k
+except ImportError:
+    from src.curves import secp256k1 as curve
+    from src.fp import inverse
+    from src.signatures.rfc6979 import generate_k
 
 N = curve.N
 HASH = hashlib.sha256
@@ -30,6 +35,12 @@ def _hash_message(message: bytes):
 
 
 def sign(private_key: int, message: bytes, low_s: bool = True) -> tuple[int, int]:
+    if not isinstance(private_key, int) or isinstance(private_key, bool) or not 1 <= private_key < N:
+        raise ValueError("cle privee ECDSA hors limites")
+    if not isinstance(message, bytes):
+        raise TypeError("message doit etre des octets")
+    if not isinstance(low_s, bool):
+        raise TypeError("low_s doit etre un booleen")
     e, h_bytes = _hash_message(message)
     # generate_k est deterministe (meme cle + meme message -> toujours le meme k).
     # Si jamais r=0 ou s=0 (probabilite ~1/n, jamais observable en pratique),
@@ -51,21 +62,31 @@ def sign(private_key: int, message: bytes, low_s: bool = True) -> tuple[int, int
 
 
 def verify(public_key: curve.Point, message: bytes, signature: tuple[int, int], low_s: bool = True) -> bool:
-    # Garde-fou contre les attaques par courbe invalide : point_add/point_double
-    # n'utilisent jamais B (seulement A), donc un point hors-courbe serait
-    # traite "normalement" par l'arithmetique sans ce controle explicite.
-    if public_key.is_infinity() or not curve.is_on_curve(public_key):
+    try:
+        if not isinstance(message, bytes) or not isinstance(low_s, bool):
+            return False
+        if not isinstance(public_key, curve.Point):
+            return False
+        if public_key.is_infinity() or not curve.is_on_curve(public_key):
+            return False
+        if not isinstance(signature, tuple) or len(signature) != 2:
+            return False
+        r, s = signature
+        if (not isinstance(r, int) or isinstance(r, bool)
+                or not isinstance(s, int) or isinstance(s, bool)):
+            return False
+        if not (1 <= r <= N - 1 and 1 <= s <= N - 1):
+            return False
+        if low_s and s > N // 2:          # rejet des signatures "high-s" (SEC2)
+            return False
+        e, _ = _hash_message(message)
+        w = inverse(s, N)
+        u1 = (e * w) % N
+        u2 = (r * w) % N
+        X = curve.point_add(curve.scalar_mult(u1, curve.G),
+                            curve.scalar_mult(u2, public_key))
+        if X.is_infinity():
+            return False
+        return X.x % N == r
+    except (AttributeError, TypeError, ValueError, OverflowError):
         return False
-    r, s = signature
-    if not (1 <= r <= N - 1 and 1 <= s <= N - 1):
-        return False
-    if low_s and s > N // 2:          # rejet des signatures "high-s" (SEC2)
-        return False
-    e, _ = _hash_message(message)
-    w = inverse(s, N)
-    u1 = (e * w) % N
-    u2 = (r * w) % N
-    X = curve.point_add(curve.scalar_mult(u1, curve.G), curve.scalar_mult(u2, public_key))
-    if X.is_infinity():
-        return False
-    return X.x % N == r

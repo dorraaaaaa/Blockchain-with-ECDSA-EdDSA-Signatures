@@ -39,14 +39,20 @@ class Transaction:
     signature: bytes = b""
 
     def _check(self):
+        if not isinstance(self.scheme, int) or isinstance(self.scheme, bool):
+            raise ValueError("schema doit etre un entier")
         if self.scheme not in PUBLIC_KEY_LEN:
             raise ValueError("schema inconnu")
+        if not isinstance(self.sender, bytes) or not isinstance(self.recipient, bytes):
+            raise TypeError("les adresses doivent etre des octets")
+        if not isinstance(self.public_key, bytes):
+            raise TypeError("la cle publique doit etre des octets")
         if len(self.sender) != ADDRESS_LEN or len(self.recipient) != ADDRESS_LEN:
             raise ValueError("adresse de 20 octets attendue")
         if len(self.public_key) != PUBLIC_KEY_LEN[self.scheme]:
             raise ValueError("longueur de cle publique incompatible avec le schema")
         for v in (self.amount, self.tx_nonce):
-            if not isinstance(v, int) or not 0 <= v < 2**64:
+            if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v < 2**64:
                 raise ValueError("entier hors limites (0 <= x < 2^64)")
 
     def signing_payload(self) -> bytes:
@@ -89,7 +95,10 @@ class Transaction:
         return self
 
     def verify(self, verify_fn) -> bool:
-        """verify_fn(public_key, message, signature) -> bool. ECDSA recoit (r, s), EdDSA recoit des bytes."""
+        """verify_fn(public_key, message, signature) -> bool.
+
+        ECDSA recoit (r, s), EdDSA recoit des bytes.
+        """
         try:
             payload = self.signing_payload()
             if len(self.signature) != SIGNATURE_LEN:
@@ -98,7 +107,7 @@ class Transaction:
             if self.scheme == SCHEME_ECDSA:
                 sig = (int.from_bytes(sig[:32], BYTE_ORDER), int.from_bytes(sig[32:], BYTE_ORDER))
             return bool(verify_fn(self.public_key, payload, sig))
-        except Exception:
+        except (TypeError, ValueError, OverflowError):
             return False
 
     def txid(self) -> bytes:

@@ -11,7 +11,10 @@ import hashlib
 from dataclasses import dataclass, field
 from typing import List
 
-from blockchain.transaction import BYTE_ORDER, Transaction
+try:
+    from blockchain.transaction import BYTE_ORDER, Transaction
+except ImportError:
+    from src.blockchain.transaction import BYTE_ORDER, Transaction
 
 
 def sha256(b: bytes) -> bytes:
@@ -71,6 +74,16 @@ class Block:
     merkle: bytes = field(init=False)
 
     def __post_init__(self):
+        if not isinstance(self.index, int) or isinstance(self.index, bool) or not 0 <= self.index < 2**64:
+            raise ValueError("index hors limites")
+        if not isinstance(self.timestamp, int) or isinstance(self.timestamp, bool) or not 0 <= self.timestamp < 2**64:
+            raise ValueError("timestamp hors limites")
+        if not isinstance(self.difficulty, int) or isinstance(self.difficulty, bool) or not 0 <= self.difficulty <= 256:
+            raise ValueError("difficulte hors limites")
+        if not isinstance(self.nonce, int) or isinstance(self.nonce, bool) or not 0 <= self.nonce < 2**64:
+            raise ValueError("nonce hors limites")
+        if not isinstance(self.prev_hash, bytes):
+            raise TypeError("prev_hash doit etre des octets")
         if len(self.prev_hash) != 32:
             raise ValueError("prev_hash de 32 octets attendu")
         self.merkle = self.compute_merkle()

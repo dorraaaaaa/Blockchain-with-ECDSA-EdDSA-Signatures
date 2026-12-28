@@ -2,18 +2,25 @@
 
 La difficulte (block.difficulty) est un nombre de BITS a zero en tete du hash.
 """
-from blockchain.block import Block, Blockchain
-from replay_attack import NonceRegistry
+try:
+    from blockchain.block import Block, Blockchain
+    from replay_attack import NonceRegistry
+except ImportError:
+    from src.blockchain.block import Block, Blockchain
+    from src.security.replay_attack import NonceRegistry
 
 
 def meets_target(block: Block) -> bool:
+    if not isinstance(block.difficulty, int) or not 0 <= block.difficulty <= 256:
+        raise ValueError("difficulte hors limites")
     return int.from_bytes(block.header_hash(), "big") < (1 << (256 - block.difficulty))
-
 
 def mine(block: Block) -> Block:
     block.nonce = 0
-    while not meets_target(block):
+    while block.nonce < 2**64 and not meets_target(block):
         block.nonce += 1
+    if block.nonce >= 2**64:
+        raise RuntimeError("espace de nonce de minage epuise")
     return block
 
 

@@ -389,5 +389,4 @@ def test_constants():
     assert ed25519.N == 2**252 + 27742317777372353535851937790883648493
 
 
-# TODO: Ajouter les vecteurs de test officiels RFC 8032 pour la génération de clés publiques
 # et la signature/vérification une fois que le module signatures/eddsa.py sera implémenté.

@@ -5,17 +5,25 @@ d'autres objets dans `signers`.
 """
 import hashlib
 
-from curves import secp256k1 as curve
-from blockchain.transaction import SCHEME_ECDSA, SCHEME_EDDSA, Transaction
-from signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
+try:
+    from curves import secp256k1 as curve
+    from blockchain.transaction import SCHEME_ECDSA, SCHEME_EDDSA, Transaction
+    from signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
+except ImportError:
+    from src.curves import secp256k1 as curve
+    from src.blockchain.transaction import SCHEME_ECDSA, SCHEME_EDDSA, Transaction
+    from src.signatures.reference_wrapper import ReferenceECDSA, ReferenceEdDSA
 
 signers = {SCHEME_ECDSA: ReferenceECDSA(), SCHEME_EDDSA: ReferenceEdDSA()}
 
 
 def use_scratch():
     """Remplace la bibliotheque par nos implementations F4 (ECDSA) et F5 (EdDSA)."""
-    from signatures import ecdsa
-    from src.signatures import eddsa
+    try:
+        from signatures import ecdsa
+        from src.signatures import eddsa
+    except ImportError:
+        from src.signatures import ecdsa, eddsa
     signers[SCHEME_ECDSA] = ecdsa
     signers[SCHEME_EDDSA] = eddsa
 
@@ -37,6 +45,17 @@ def verify_transaction(tx: Transaction) -> bool:
     def verify_fn(public_key, message, signature):
         if tx.scheme == SCHEME_ECDSA:
             public_key = curve.Point.from_compressed(public_key)
+        verify = getattr(signer, "verify_strict", None)
+        if tx.scheme == SCHEME_EDDSA:
+            if verify is None:
+                try:
+                    from src.signatures.eddsa import verify_strict
+                except ImportError:
+                    from signatures.eddsa import verify_strict
+                if not verify_strict(public_key, message, signature):
+                    return False
+                return signer.verify(public_key, message, signature)
+            return verify(public_key, message, signature)
         return signer.verify(public_key, message, signature)
 
     return tx.verify(verify_fn)
