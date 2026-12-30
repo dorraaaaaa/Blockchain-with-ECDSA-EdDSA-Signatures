@@ -31,16 +31,16 @@ $$\text{Transaction} \xrightarrow{\text{Sérialisation canonique}} \text{Hash (S
 
 ---
 
-## 👥 Répartition de l'Équipe & Rôles
+## 👥 Répartition 
 
 Le projet est découpé en **4 pistes complémentaires** permettant de paralléliser le développement et de croiser les validations :
 
-| Membre | Piste principale | Modules livrés | Tests & Sécurité | Documentation |
-| :--- | :--- | :--- | :--- | :--- |
-| **Student 1** | **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` + `rfc6979.py` (F4) | `test_rfc6979_vectors.py` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
-| **Student 2** | **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) + `rfc8032.py` (F5) | `test_rfc8032_vectors.py` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
-| **Student 3** | **ECDLP & Structures Blockchain** | `pollard_rho.py` (H1), `transaction.py` (B1), `block.py` (B2), `harness.py` (E1) | Tests unitaires H1/B1/B2/E1 | **TH3** & Benchmarks (E2) |
-| **Student 4** | **Intégration, Référence & PoW** | `reference_wrapper.py` (F8), `bsgs.py` (H2), `pow.py` (B3), `chain.py` (B4) | `replay_attack.py` (SEC7) | **TH4** & Benchmarks (E2) |
+| Piste principale | Modules livrés | Tests & Sécurité | Documentation |
+| :--- | :--- | :--- | :--- |
+| **ECDSA / Weierstrass** | `fp.py` (F1), `secp256k1.py` (F2), `ecdsa.py` + `rfc6979.py` (F4) | `test_rfc6979_vectors.py` (F6), `nonce_reuse.py` (SEC1), `malleability.py` (SEC2) | **TH1** (Structures algébriques & preuve de correction ECDSA) |
+| **EdDSA / Edwards** | `fp.py` (F1′), `ed25519.py` (F3), `eddsa.py` (F5) + `rfc8032.py` (F5) | `test_rfc8032_vectors.py` (F7), `cofactor_attack.py` (SEC3) | **TH2** (Courbes d'Edwards & preuve EdDSA) |
+| **ECDLP & Structures Blockchain** | `pollard_rho.py` (H1), `transaction.py` (B1), `block.py` (B2), `harness.py` (E1) | Tests unitaires H1/B1/B2/E1 | **TH3** & Benchmarks (E2) |
+| **Intégration, Référence & PoW** | `reference_wrapper.py` (F8), `bsgs.py` (H2), `pow.py` (B3), `chain.py` (B4) | `replay_attack.py` (SEC7) | **TH4** & Benchmarks (E2) |
 
 > **Rôle transversal `G1` (Git/CI)** : Coordination du monorepo, gestion des Pull Requests et vérification automatique via GitHub Actions (`.github/workflows/ci.yml`).
 
