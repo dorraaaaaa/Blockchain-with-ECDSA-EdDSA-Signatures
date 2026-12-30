@@ -1,0 +1,32 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+.venv/
+ENV/
+
+# Pytest cache
+.pytest_cache/
+
+# Test coverage reports
+htmlcov/
+.coverage
+coverage.xml
+
+# Benchmark results (generated files)
+benchmarks/results/*.csv
+benchmarks/results/*.json
+benchmarks/results/*.png
+benchmarks/results/*.html
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+.DS_Store
+Thumbs.db

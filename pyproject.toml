@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "blockchain-ecdsa-eddsa"
+version = "0.1.0"
+description = "ECDSA and EdDSA educational implementations with a mini blockchain"
+requires-python = ">=3.11"
+dependencies = [
+  "cryptography>=43,<52",
+  "ecdsa>=0.19,<0.20",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8,<10"]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["src*"]
