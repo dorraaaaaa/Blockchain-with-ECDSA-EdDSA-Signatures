@@ -40,7 +40,8 @@ def recover_private_key(m1: bytes, sig1: tuple[int, int], m2: bytes, sig2: tuple
     return d
 
 
-if __name__ == "__main__":
+def demonstrate_attack() -> str:
+    """Demonstration de l'attaque par réutilisation de nonce pour l'interface web."""
     d, Q = ecdsa.generate_keypair()
 
     k_reutilise = 0xC0FFEE123456789ABCDEF  # nonce fige par erreur (simulation de la faille)
@@ -52,8 +53,27 @@ if __name__ == "__main__":
 
     d_recovered = recover_private_key(m1, sig1, m2, sig2)
 
-    print(f"cle privee originale : {hex(d)}")
-    print(f"cle privee retrouvee : {hex(d_recovered)}")
-    assert d == d_recovered, "l'attaque a echoue"
-    print("Attaque reussie : la réutilisation du nonce a permis de retrouver la cle privée.")
+    output = []
+    output.append("=== DEMONSTRATION: ATTAQUE PAR REUTILISATION DE NONCE ===\n")
+    output.append(f"Message 1: {m1.decode('utf-8')}")
+    output.append(f"Signature 1: (r={hex(sig1[0])[:16]}..., s={hex(sig1[1])[:16]}...)\n")
+    output.append(f"Message 2: {m2.decode('utf-8')}")
+    output.append(f"Signature 2: (r={hex(sig2[0])[:16]}..., s={hex(sig2[1])[:16]}...)\n")
+    output.append(f"Les deux signatures ont le meme r -> meme nonce k reutilise!\n")
+    output.append("ATTAQUE:")
+    output.append(f"  k = (e1 - e2) / (s1 - s2) mod n")
+    output.append(f"  d = (s1*k - e1) / r mod n\n")
+    output.append(f"Cle privee originale : {hex(d)}")
+    output.append(f"Cle privee recuperee : {hex(d_recovered)}")
+    output.append(f"Match: {d == d_recovered}\n")
+    if d == d_recovered:
+        output.append("RESULTAT: Attaque reussie! La cle privee a ete retrouvee.")
+        output.append("LECON: Ne JAMAIS reutiliser un nonce en ECDSA. RFC 6979 resout ce probleme.")
+    else:
+        output.append("RESULTAT: Attaque echouee (ne devrait pas arriver).")
     
+    return "\n".join(output)
+
+
+if __name__ == "__main__":
+    print(demonstrate_attack())

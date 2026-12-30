@@ -39,7 +39,8 @@ def malleate(signature: tuple[int, int]) -> tuple[int, int]:
     return r, (N - s) % N
 
 
-if __name__ == "__main__":
+def demonstrate_attack() -> str:
+    """Demonstration de la malleabilite de signature pour l'interface web."""
     d, Q = ecdsa.generate_keypair()
     msg = b"Alice envoie 10 coins a Bob"
 
@@ -47,21 +48,43 @@ if __name__ == "__main__":
     r, s = sig
     sig_mall = malleate(sig)
 
-    print(f"signature originale (low-s) : r={hex(r)}, s={hex(s)}")
-    print(f"signature malleee           : r={hex(sig_mall[0])}, s={hex(sig_mall[1])}")
-    assert sig_mall[0] == r and sig_mall != sig
-
-    # Sans la contre-mesure (low_s=False) : les DEUX signatures verifient
-    # pour le meme message -- la malleabilite est bien reelle.
+    output = []
+    output.append("=== DEMONSTRATION: MALLEABILITE DE SIGNATURE ECDSA ===\n")
+    output.append(f"Message: {msg.decode('utf-8')}\n")
+    output.append(f"Signature originale (low-s):")
+    output.append(f"  r = {hex(r)[:16]}...")
+    output.append(f"  s = {hex(s)[:16]}...\n")
+    output.append(f"Signature malleee (meme r, s' = n-s):")
+    output.append(f"  r = {hex(sig_mall[0])[:16]}...")
+    output.append(f"  s = {hex(sig_mall[1])[:16]}...\n")
+    
+    # Test sans contre-mesure
     ok_original_brut = ecdsa.verify(Q, msg, sig, low_s=False)
     ok_malleee_brut = ecdsa.verify(Q, msg, sig_mall, low_s=False)
-    print(f"sans contre-mesure : originale acceptee={ok_original_brut}, malleee acceptee={ok_malleee_brut}")
-    assert ok_original_brut and ok_malleee_brut
-
-    # Avec la contre-mesure low-s : une seule des deux doit passer.
+    output.append("VERIFICATION SANS contre-mesure (low_s=False):")
+    output.append(f"  Signature originale acceptee: {ok_original_brut}")
+    output.append(f"  Signature malleee acceptee: {ok_malleee_brut}")
+    
+    if ok_original_brut and ok_malleee_brut:
+        output.append("  -> Les DEUX signatures verifient! C'est la malleabilite.\n")
+    
+    # Test avec contre-mesure
     ok_original_strict = ecdsa.verify(Q, msg, sig, low_s=True)
     ok_malleee_strict = ecdsa.verify(Q, msg, sig_mall, low_s=True)
-    print(f"avec contre-mesure  : originale acceptee={ok_original_strict}, malleee acceptee={ok_malleee_strict}")
-    assert ok_original_strict and not ok_malleee_strict
+    output.append("VERIFICATION AVEC contre-mesure (low_s=True):")
+    output.append(f"  Signature originale acceptee: {ok_original_strict}")
+    output.append(f"  Signature malleee acceptee: {ok_malleee_strict}")
+    
+    if ok_original_strict and not ok_malleee_strict:
+        output.append("  -> Seule la signature low-s est acceptee. Contre-mesure efficace!\n")
+    elif not ok_malleee_strict:
+        output.append("  -> La signature malleee est rejetee par la regle low-s.\n")
+    
+    output.append("RESULTAT: La contre-mesure low-s (BIP-62) empeche la malleabilite")
+    output.append("en imposant une forme canonique unique pour chaque signature.")
+    
+    return "\n".join(output)
 
-    print("SEC2 valide : malleabilite demontree, contre-mesure low-s confirmee efficace.")
+
+if __name__ == "__main__":
+    print(demonstrate_attack())

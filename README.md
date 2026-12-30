@@ -2,7 +2,30 @@
 
 > Implémentation *from scratch* de deux standards de signatures numériques (**ECDSA** sur `secp256k1` et **EdDSA** sur `Ed25519`), analyse cryptographique (attaques ECDLP & failles réelles), validation croisée contre les vecteurs officiels (RFC 6979 / RFC 8032) et intégration dans une mini-blockchain à preuve de travail (Proof-of-Work).
 
-**Sommaire** : Objectif · Équipe · Architecture du dépôt · Règles « from scratch » · Fondements mathématiques · Sécurité & contre-mesures · Performance · Installation & tests · Couverture du cahier des charges · Références
+---
+
+## 🌐 Interface Web
+
+**Pour tester l'interface web interactive :**
+
+```bash
+python run_ui.py
+```
+
+Puis ouvrir : **http://127.0.0.1:5000**
+
+**Documentation complète :** Voir [`WEB_INTERFACE.md`](WEB_INTERFACE.md)
+
+**Fonctionnalités :**
+- Génération de clés ECDSA et EdDSA
+- Signature et vérification interactives
+- ⭐ **Nouveau :** Mining de blocs interactif
+- ⭐ **Nouveau :** Démonstrations d'attaques cryptographiques (nonce reuse, malleability)
+- Suite de tests complète
+
+---
+
+**Sommaire original** : Objectif · Équipe · Architecture du dépôt · Règles « from scratch » · Fondements mathématiques · Sécurité & contre-mesures · Performance · Installation & tests · Couverture du cahier des charges · Références
 
 ### Démo rapide
 

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Digital Signatures in a Blockchain: ECDSA and EdDSA</title>
+<style>
+  body { margin: 0; background: #fff; color: #1a1a1a; font: 18px/1.6 Georgia, "Times New Roman", serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 48px 20px 80px; }
+  h1 { font-size: 1.8rem; font-weight: normal; line-height: 1.25; margin: 0 0 12px; }
+  h2 { font-size: 1.25rem; margin: 48px 0 8px; padding-top: 24px; border-top: 1px solid #ccc; }
+  p { margin: 0 0 14px; }
+  a { color: #1f3a68; }
+  label { display: block; margin-bottom: 12px; }
+  input[type=text], select { font: inherit; padding: 6px 8px; border: 1px solid #888; border-radius: 2px; box-sizing: border-box; }
+  input[type=text] { width: 100%; }
+  button { font: inherit; font-size: .95rem; padding: 6px 16px; margin: 0 8px 8px 0; background: #fff; color: #1f3a68; border: 1px solid #1f3a68; border-radius: 2px; cursor: pointer; }
+  button:hover { background: #1f3a68; color: #fff; }
+  button:disabled { color: #999; border-color: #ccc; background: #fff; cursor: default; }
+  :focus-visible { outline: 3px solid #7a9cd6; outline-offset: 2px; }
+  .out { margin-top: 8px; }
+  pre, code { font: .8rem/1.5 Consolas, Menlo, monospace; }
+  pre { background: #f6f6f6; padding: 12px; margin: 0; white-space: pre-wrap; word-break: break-all; max-height: 320px; overflow: auto; }
+  .ok { color: #1d6b34; } .bad { color: #9b1c1c; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
+  th, td { text-align: left; padding: 6px 10px 6px 0; border-bottom: 1px solid #ddd; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Digital signatures in a blockchain: ECDSA and EdDSA</h1>
+  <p>A blockchain uses digital signatures to check that a transaction was approved by the owner of a private key. This page lets you try that process with two signature schemes. Follow sections 1 to 3 in order.</p>
+  <label>Signature scheme
+    <select id="algo">
+      <option value="ECDSA">ECDSA on secp256k1</option>
+      <option value="EdDSA">EdDSA on Ed25519</option>
+    </select>
+  </label>
+
+  <h2>1. Generate a key pair</h2>
+  <p>The private key is secret and is used to sign. The public key can be shared and is used to verify.</p>
+  <button id="keyBtn">Generate keys</button>
+  <div class="out" id="keyOut" aria-live="polite"></div>
+
+  <h2>2. Sign a message</h2>
+  <p>Signing combines your message with the private key to produce a signature.</p>
+  <label>Message <input type="text" id="message" value="Alice pays Bob 5 coins"></label>
+  <button id="signBtn" disabled>Sign message</button>
+  <div class="out" id="signOut" aria-live="polite">Generate keys first.</div>
+
+  <h2>3. Verify the signature</h2>
+  <p>Anyone holding the public key can check the signature. Change the text below, even by one character, and verification should fail.</p>
+  <label>Message to check <input type="text" id="checkMessage"></label>
+  <button id="verifyBtn" disabled>Verify signature</button>
+  <div class="out" id="verifyOut" aria-live="polite">Sign a message first.</div>
+
+  <h2>4. The blockchain</h2>
+  <p>Each block stores the hash of the block before it, so changing an old block breaks the link. A new chain contains only its first block.</p>
+  <button id="initBtn">Create new chain</button>
+  <button id="statusBtn">Check chain</button>
+  <button id="addBlockBtn">Add block (mine)</button>
+  <button id="viewBtn">Show blocks</button>
+  <div class="out" id="chainOut" aria-live="polite"></div>
+
+  <h2>5. Known attacks</h2>
+  <p><strong>Nonce reuse:</strong> if ECDSA uses the same random number for two signatures, the private key can be calculated. <strong>Malleability:</strong> a valid signature can be altered into a second valid one without the private key.</p>
+  <button id="nonceBtn">Run nonce reuse demo</button>
+  <button id="mallBtn">Run malleability demo</button>
+  <div class="out" id="attackOut" aria-live="polite"></div>
+
+  <h2>6. Tests</h2>
+  <p>Run the project's test suite. This can take up to a minute.</p>
+  <button id="testBtn">Run tests</button>
+  <div class="out" id="testOut" aria-live="polite"></div>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+let keys = null, signature = null;
+
+async function api(url, body) {
+  try {
+    const options = body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    return await (await fetch(url, options)).json();
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+}
+
+function show(id, text, tag = 'p', cls = '') {
+  const el = document.createElement(tag);
+  el.textContent = text;
+  el.className = cls;
+  $(id).replaceChildren(el);
+}
+
+const fail = (id, r) => show(id, 'Request failed: ' + (r.error || 'unknown error'), 'p', 'bad');
+const format = v => typeof v === 'string' ? v : Object.entries(v).map(([k, x]) => k + ' = ' + x).join('\n');
+
+function clearSignature() {
+  signature = null;
+  $('verifyBtn').disabled = true;
+  $('signOut').textContent = keys ? '' : 'Generate keys first.';
+  $('verifyOut').textContent = 'Sign a message first.';
+}
+
+$('algo').onchange = () => {
+  keys = null;
+  $('signBtn').disabled = true;
+  $('keyOut').textContent = '';
+  clearSignature();
+};
+
+$('keyBtn').onclick = async () => {
+  const algo = $('algo').value;
+  const r = await api('/api/keypair/' + algo);
+  if (algo !== $('algo').value) return;
+  if (!r.success) return fail('keyOut', r);
+  keys = r;
+  clearSignature();
+  $('signBtn').disabled = false;
+  show('keyOut', 'Private key\n' + r.private_key + '\n\nPublic key\n' + format(r.public_key), 'pre');
+};
+
+$('signBtn').onclick = async () => {
+  const used = keys, message = $('message').value;
+  if (!message) return show('signOut', 'Type a message to sign.', 'p', 'bad');
+  const r = await api('/api/sign', { algo: $('algo').value, message, private_key: used.private_key });
+  if (used !== keys) return;
+  if (!r.success) return fail('signOut', r);
+  signature = r.signature;
+  show('signOut', 'Signature\n' + format(signature), 'pre');
+  $('checkMessage').value = message;
+  $('verifyBtn').disabled = false;
+  $('verifyOut').textContent = '';
+};
+
+$('checkMessage').oninput = () => { if (signature) $('verifyOut').textContent = ''; };
+
+$('verifyBtn').onclick = async () => {
+  const r = await api('/api/verify', { algo: $('algo').value, message: $('checkMessage').value, public_key: keys.public_key, signature });
+  if (!r.success) return fail('verifyOut', r);
+  show('verifyOut', r.valid ? 'Valid: the signature matches this message and public key.'
+    : 'Invalid: the signature does not match this message and public key.', 'p', r.valid ? 'ok' : 'bad');
+};
+
+$('initBtn').onclick = async () => {
+  const r = await api('/api/blockchain/init');
+  r.success ? show('chainOut', 'New chain created. Length: ' + r.chain_length + '.') : fail('chainOut', r);
+};
+
+$('statusBtn').onclick = async () => {
+  const r = await api('/api/blockchain/status');
+  if (!r.success) return fail('chainOut', r);
+  show('chainOut', 'Length: ' + r.chain_length + '. Difficulty: ' + r.difficulty + '. Links are ' + (r.is_valid ? 'valid.' : 'broken.'), 'p', r.is_valid ? 'ok' : 'bad');
+};
+
+$('viewBtn').onclick = async () => {
+  const r = await api('/api/blockchain/chain');
+  if (!r.success) return fail('chainOut', r);
+  const wrap = document.createElement('div'), table = document.createElement('table');
+  wrap.className = 'scroll';
+  const row = (cells, tag) => {
+    const tr = table.insertRow();
+    cells.forEach(c => { const el = document.createElement(tag); el.textContent = c; el.title = c.full || ''; tr.append(el); });
+  };
+  row(['Block', 'Hash', 'Previous hash', 'Nonce', 'Transactions'], 'th');
+  const short = h => ({ full: h, toString: () => h.slice(0, 12) + '…' });
+  r.chain.forEach(b => row([b.index, short(b.hash), short(b.previous_hash), b.nonce, b.transactions], 'td'));
+  wrap.append(table);
+  $('chainOut').replaceChildren(wrap);
+};
+
+$('addBlockBtn').onclick = async () => {
+  show('chainOut', 'Mining block… This may take a few seconds.');
+  const r = await api('/api/blockchain/add-block', {});
+  if (!r.success) return fail('chainOut', r);
+  show('chainOut', 'Block ' + r.block.index + ' mined with nonce ' + r.block.nonce + '. Chain length: ' + r.chain_length + '.', 'p', 'ok');
+  setTimeout(() => $('viewBtn').click(), 500);
+};
+
+async function demo(url) {
+  show('attackOut', 'Running…');
+  const r = await api(url, {});
+  r.success ? show('attackOut', r.demonstration, 'pre') : fail('attackOut', r);
+}
+$('nonceBtn').onclick = () => demo('/api/security/nonce-reuse-demo');
+$('mallBtn').onclick = () => demo('/api/security/malleability-demo');
+
+$('testBtn').onclick = async () => {
+  $('testBtn').disabled = true;
+  show('testOut', 'Running tests…');
+  const r = await api('/api/tests/run');
+  $('testBtn').disabled = false;
+  if (r.output === undefined) return fail('testOut', r);
+  show('testOut', r.output + (r.errors ? '\n' + r.errors : ''), 'pre');
+  const verdict = document.createElement('p');
+  verdict.textContent = r.success ? 'All tests passed.' : 'The test run failed. See the output below.';
+  verdict.className = r.success ? 'ok' : 'bad';
+  $('testOut').prepend(verdict);
+};
+</script>
+</body>
+</html>
