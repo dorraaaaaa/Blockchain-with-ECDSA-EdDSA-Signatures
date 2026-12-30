@@ -135,8 +135,6 @@ Avant tout développement, l'équipe s'est accordée sur **6 règles impérative
    * `sign(private_key, message: bytes) -> signature`
    * `verify(public_key, message: bytes, signature) -> bool`
    * Un champ explicite `algo` (`"ECDSA"` ou `"EdDSA"`).
-
-   > ⚠️ **À trancher en équipe avant l'intégration (B1/B4)** : une autre option envisagée était un champ `SCHEME` sur un seul octet (`0x00`/`0x01`) plutôt qu'une chaîne de caractères — plus compact, mais moins lisible en debug. Les deux fonctionnent, il faut juste que tout le monde utilise la même convention.
 3. **Sérialisation déterministe des transactions** : Pour que la signature soit vérifiable indépendamment de l'implémentation, l'ordre des champs (`sender`, `public_key`, `recipient`, `amount`, `nonce`, `algo`, `signature`) et l'endianness des entiers sont strictement figés avant le hachage.
 4. **Courbes jouets identiques (ECDLP)** : `pollard_rho.py` (H1) et `bsgs.py` (H2) partagent les mêmes paramètres $(p, G, n)$ afin que leurs courbes temps/mémoire soient scientifiquement comparables.
 5. **Environnement unique** : Un seul `requirements.txt` et un seul lanceur de tests (`pytest`).
