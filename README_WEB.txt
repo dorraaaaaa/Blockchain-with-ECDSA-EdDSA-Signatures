@@ -118,4 +118,54 @@ CONTRAINTES RESPECTÉES
   ✅ Tous les tests passent
 
 
+AMÉLIORATIONS FUTURES POSSIBLES
+─────────────────────────────────────────────────────────────────────────
+
+  💡 Transactions personnalisées
+     → Champs pour montant/destinataire/message personnalisés
+     → Choix ECDSA vs EdDSA pour chaque transaction
+     
+  💡 Visualisation du mining en temps réel
+     → Barre de progression
+     → Affichage du nonce actuel
+     → Compteur de hashes/seconde
+     
+  💡 Exploration de blocs détaillée
+     → Cliquer sur un bloc pour voir toutes les transactions
+     → Afficher le détail des signatures
+     → Vérifier individuellement chaque transaction
+     
+  💡 Comparaison ECDSA vs EdDSA
+     → Graphiques de performance
+     → Taille des signatures côte à côte
+     → Vitesse de signature/vérification
+     
+  💡 Export/Import
+     → Exporter la blockchain en JSON
+     → Sauvegarder/charger des clés
+     → Export PDF des démonstrations d'attaques
+     
+  💡 Validation de chaîne interactive
+     → Bouton "Valider la chaîne complète"
+     → Afficher les liens entre blocs visuellement
+     → Simuler une modification et voir la cassure
+     
+  💡 Multi-chaînes
+     → Gérer plusieurs blockchains simultanément
+     → Comparer différentes difficultés
+     → Fork simulation
+     
+  💡 Attaques supplémentaires
+     → Démonstration d'attaque Pollard's Rho
+     → Démonstration Baby-Step Giant-Step
+     → Simulation d'attaque 51%
+     
+  💡 Mode sombre
+     → Interface sombre pour confort visuel
+     → Toggle jour/nuit
+
+  Note : Ces améliorations nécessiteraient plus de complexité UI
+          et sortent du cadre académique simple actuel.
+
+
 ═══════════════════════════════════════════════════════════════════════════
