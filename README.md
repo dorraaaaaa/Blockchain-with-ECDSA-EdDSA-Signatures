@@ -34,18 +34,24 @@ $$\text{Transaction} \xrightarrow{\text{Sérialisation canonique}} \text{Hash (S
 
 ---
 
+
 ## 🖥️ Interface graphique (branche `frontend`)
 
 Une interface graphique, développée séparément sur la branche `frontend` du dépôt, permet de [décrire ce qu'elle permet de faire — ex. visualiser la chaîne de blocs, simuler une transaction signée, comparer ECDSA/EdDSA en direct]. Elle est volontairement tenue à l'écart de la branche principale pour que la bibliothèque cryptographique (`src/`) reste sans dépendance d'interface, conformément à la règle « from scratch » du projet.
 
+![Interface de démonstration ECDSA](docs/screenshots/frontend-demo.png)
+
 **Récupérer et lancer l'interface :**
 ```bash
-git checkout frontend
-[commande d'installation — ex. npm install]
-[commande de lancement — ex. npm run dev]
+git clone -b frontend <url-du-depot> frontend
+cd frontend
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.txt
+.venv\Scripts\python.exe app.py
+open : http://127.0.0.1:5000/
 ```
 
-La branche `frontend` consomme les modules de `src/` via [préciser le point d'entrée : l'API `chain.py` ? le wrapper `reference_wrapper.py` ? un script dédié ?], sans dupliquer la logique cryptographique déjà testée dans `tests/`.
+---
 
 
 
