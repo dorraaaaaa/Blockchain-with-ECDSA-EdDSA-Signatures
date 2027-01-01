@@ -39,7 +39,8 @@ $$\text{Transaction} \xrightarrow{\text{Sérialisation canonique}} \text{Hash (S
 
 Une interface graphique, développée séparément sur la branche `frontend` du dépôt, permet de [décrire ce qu'elle permet de faire — ex. visualiser la chaîne de blocs, simuler une transaction signée, comparer ECDSA/EdDSA en direct]. Elle est volontairement tenue à l'écart de la branche principale pour que la bibliothèque cryptographique (`src/`) reste sans dépendance d'interface, conformément à la règle « from scratch » du projet.
 
-![Interface de démonstration ECDSA](docs/screenshots/frontend-demo.png)
+
+![Interface de démonstration](docs/screenshots/)
 
 **Récupérer et lancer l'interface :**
 ```bash
